@@ -22,6 +22,7 @@ NPP.DEFAULTS = {
     tsmFallback = true,     -- the chosen source has no price -> our scan, then the Naowh scan
     depthPct = 10,          -- "depth" price: the price below which this % of the listed quantity sits
     saleChannel = "best",   -- "best" | "ah" | "vendor"
+    cooldownNotice = true,  -- chat line at login: which cooldown crafts are ready on your characters
     merchantDiscount = "auto", -- merchant prices: "auto" (the Legacy perk) or a percent typed by hand
     chefPoints = "auto",    -- Master Chef ranks: "auto" (read from the Legacy tree) or 0-5
     chefCount = true,       -- count Master Chef's extra results (the "overproduction") in the yield
@@ -149,7 +150,7 @@ end
 
 function NPP.ResetSettings()
     local kept = {} -- records, not settings: kept
-    for _, k in ipairs({ "sellList", "ledger", "ledgerDays", "ledgerMarketSeen", "shop", "shopPos", "chars" }) do kept[k] = NPP.db[k] end
+    for _, k in ipairs({ "sellList", "ledger", "ledgerDays", "ledgerMarketSeen", "shop", "shopPos", "chars", "cooldowns" }) do kept[k] = NPP.db[k] end
     for k in pairs(NPP.db) do NPP.db[k] = nil end
     for k, v in pairs(NPP.DEFAULTS) do NPP.db[k] = v end
     for k, v in pairs(kept) do NPP.db[k] = v end

@@ -82,6 +82,8 @@ local TOOLS = {
       frame = "KisMaxSession", open = function() if NPP.Session then NPP.Session.Open() end end },
     { title = "KM shopping list", text = "What to buy, with the plans' price limits.", icon = "Interface\\Icons\\INV_Misc_Bag_10",
       frame = "KisMaxShop", open = function() if NPP.Shop then NPP.Shop.ShowPanel(true) end end },
+    { title = "Cooldowns", text = "Transmutes and such on all your characters.", icon = "Interface\\Icons\\INV_Misc_PocketWatch_02",
+      frame = "KisMaxCooldowns", open = function() if NPP.Cooldowns then NPP.Cooldowns.Open() end end },
     { title = "History by day", text = "What you spent and earned crafting.", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01",
       frame = "KisMaxHistory", open = function() if NPP.History and not Shown("KisMaxHistory") then NPP.History.Toggle() end end },
 }
@@ -202,6 +204,7 @@ local SETTINGS = {
     { kind = "toggle", key = "ourProfitBlock", label = "Our numbers in Buy for / Sell for / Profit by the Create button" },
     { kind = "toggle", key = "tooltip", label = "Lines on the recipe tooltip" },
     { kind = "toggle", key = "fitText", label = "Shrink text that does not fit the buttons", help = "FIT_HELP" },
+    { kind = "toggle", key = "cooldownNotice", label = "At login: say which cooldowns are ready" },
     { kind = "toggle", key = "minimapButton", label = "Minimap button" },
     { kind = "cycle", key = "lang", label = "Language", values = LANGS, text = function(v) return L(LANG_TEXT[v] or v) end },
 }

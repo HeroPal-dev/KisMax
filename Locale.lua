@@ -442,6 +442,25 @@ local RU = {
     ["Where to learn:"] = "Где изучить:",
     ["gear"] = "вещь",
     ["From: %d"] = "От: %d",
+    ["Counting..."] = "Считаю...",
+    ["Cooldowns"] = "Перезарядки",
+    ["Transmutes and such on all your characters."] = "Трансмутации и другое на всех персонажах.",
+    ["At login: say which cooldowns are ready"] = "При входе: писать, какие перезарядки готовы",
+    ["Character"] = "Персонаж",
+    ["Craft"] = "Крафт",
+    ["Ready"] = "Готово",
+    ["Profit now"] = "Прибыль сейчас",
+    ["ready"] = "готово",
+    ["in %s"] = "через %s",
+    ["Nothing recorded yet."] = "Пока ничего не записано.",
+    ["Each character records its own: open its professions once. Right-click a line to forget it."] =
+        "Каждый персонаж записывает свои: открой им профессии один раз. Правый клик по строке - забыть её.",
+    ["The profit assumes one unit made from one: check it in the game."] =
+        "Прибыль посчитана так, будто из одной штуки выходит одна: проверь в игре.",
+    ["Right-click: forget this line"] = "Правый клик: забыть эту строку",
+    ["Cooldowns ready: %s."] = "Готовы перезарядки: %s.",
+    ["The cooldowns are off (see /km status)."] = "Перезарядки выключены (см. /km status).",
+    ["  /km cd - crafts on a cooldown of all your characters"] = "  /km cd - крафты с перезарядкой на всех персонажах",
     ["Merchant discount (Legacy perk)"] = "Скидка у торговцев (перк Наследия)",
     ["auto: %d%%"] = "авто: %d%%",
     ["%d%% (typed by hand)"] = "%d%% (задано вручную)",
@@ -472,8 +491,8 @@ local RU = {
     ["%s's profession as saved when that character last logged in; learned recipes as Naowh remembers them. Buy here, send by mail."] =
         "Профессия %s — как запомнилась при последнем входе этим персонажем; изученные рецепты — как их помнит Naowh. Купи здесь, отправь почтой.",
     ["Start typed by hand: %d (the real skill is %d)."] = "Начало введено вручную: %d (настоящий навык %d).",
-    ["Enchants are cast by hand on your own gear (the item slot under the recipe, then Create): %s."] =
-        "Чары накладывай сам на свою вещь (слот вещи под рецептом, затем «Создать»): %s.",
+    ["Enchants go on your own gear: put it in Naowh's item slot under the recipe, then Create (Create All repeats it): %s."] =
+        "Чары накладывай на свою вещь: положи её в слот Naowh под рецептом и жми «Создать» («Создать всё» повторяет): %s.",
     ["Enchants go on your own gear: you pay only the reagents, nothing comes back."] =
         "Чары накладываются на свои вещи: платишь только за реагенты, назад ничего не возвращается.",
     ["weapon"] = "оружие",
@@ -482,8 +501,7 @@ local RU = {
     ["no %s"] = "нет: %s",
     ["Enchant your own gear: %s. The point comes from the cast, nothing comes back."] =
         "Накладывается на свою вещь: %s. Очко даёт само наложение, назад ничего не возвращается.",
-    ["You have no such item: buy any cheap one from a merchant (any quality will do)."] =
-        "У тебя нет такой вещи: купи любую дешёвую у торговца (качество не важно).",
+    ["You have no such item: get one it goes on."] = "У тебя нет подходящей вещи: найди такую.",
     ["auction house"] = "аукцион",
     ["Click: put a waypoint there"] = "Клик: поставить путевую точку",
     ["* To learn (click: waypoint):"] = "* Изучить (клик — путевая точка):",

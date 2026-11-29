@@ -434,6 +434,15 @@ local function EnchantInfo(spell)
     return { slot = slot, name = Leveling.SlotName(slot), have = have }
 end
 
+-- The count runs in a coroutine, SLICE milliseconds per frame: a long route (Enchanting 1-300) took longer than the
+-- game lets a script run ("script ran too long"). Never call it from inside a pcall (Lua 5.1 cannot yield there).
+local SLICE = 12
+local sliceEnd
+
+local function Breathe()
+    if sliceEnd and debugprofilestop() > sliceEnd then coroutine.yield() end
+end
+
 local function Candidates(profID, from, to, excluded)
     local data = RecipeData()[profID]
     local list = {}
@@ -441,6 +450,7 @@ local function Candidates(profID, from, to, excluded)
     local learnedSet = LearnedSet(profID)
     local days = tonumber(NPP.Get("demandDays")) or 1
     for _, r in ipairs(data.recipes) do
+        Breathe()
         local ri = learnedSet == nil and r.spell and C_TradeSkillUI.GetRecipeInfo(r.spell) or nil
         local yellow = r.yellow or r.skill
         local grey = r.grey
@@ -586,16 +596,28 @@ local function Run(profID, skill, cap, target, excluded, meta)
     end
     local bought, last = {}, nil
     local pcs, chs = {}, {}
+    -- takes of each item so far: a recipe's cost stays the same until one of its items was taken from
+    local takes = {}
+    local function Cost(c)
+        local n = 0
+        for _, id in ipairs(c.items) do n = n + (takes[id] or 0) end
+        if c.costAt ~= n then
+            local snap = Save(r.state, c.items)
+            c.costNow = TakeOne(c, r.Get) or false
+            Load(r.state, snap)
+            c.costAt = n
+        end
+        return c.costNow
+    end
     for s = skill, target - 1 do
+        Breathe()
         local best, bestCost, bestCh
         wipe(pcs)
         wipe(chs)
         for _, c in ipairs(cands) do
             local ch = (not c.out) and Chance(c, s) or 0
             if ch > 0 then
-                local snap = Save(r.state, c.items)
-                local cost = TakeOne(c, r.Get)
-                Load(r.state, snap)
+                local cost = Cost(c)
                 if not cost then
                     c.out = true -- its reagents ran out
                 else
@@ -630,11 +652,14 @@ local function Run(profID, skill, cap, target, excluded, meta)
         best.acc = best.acc + 1 / bestCh
         -- take whole crafts as the expected count reaches them
         while best.done < math.floor(best.acc + 0.5) do
+            local snap = Save(r.state, best.items)
             local cost, cash = TakeOne(best, r.Get)
             if not cost then
+                Load(r.state, snap) -- give back what the unfinished craft took
                 best.out = true
                 break
             end
+            for _, id in ipairs(best.items) do takes[id] = (takes[id] or 0) + 1 end
             r.cash = r.cash + cash
             local back, via = Back(best)
             if via == "ah" then best.ahLeft = best.ahLeft - best.v.made end
@@ -663,7 +688,39 @@ local function Beats(a, b)
     return a.pay < b.pay - 1
 end
 
+local job = 0          -- the running count's number: a newer one drops the older
+local counting = false
+
+-- Runs fn in slices; the first one at once, so a short count is done without a flicker.
+local function InSlices(mine, fn)
+    local co = coroutine.create(fn)
+    local function Step(first)
+        if mine ~= job then return end
+        if not first and not (frame and frame:IsShown()) then -- the window was closed meanwhile: drop the count
+            counting = false
+            return
+        end
+        sliceEnd = debugprofilestop() + SLICE
+        local ok, err = coroutine.resume(co)
+        sliceEnd = nil
+        if not ok then
+            counting = false
+            return NPP.Report("leveling", err)
+        end
+        if coroutine.status(co) == "dead" then return end
+        if first then
+            counting, result = true, nil
+            Leveling.Open(true)
+        end
+        C_Timer.After(0, function() Step(false) end)
+    end
+    Step(true)
+end
+
 function Leveling.Count()
+    job = job + 1
+    counting = false
+    local mine = job
     local profID, skill, cap, profName, known, altGUID, estimated = Profession()
     if not profID then
         result = nil
@@ -688,6 +745,7 @@ function Leveling.Count()
         return Leveling.Open(true)
     end
     local meta = { known = known, profName = profName }
+    InSlices(mine, function()
     local best = Run(profID, skill, cap, target, {}, meta)
     local runs, changed = 1, true
     -- as Naowh's plan does: would the route be cheaper without one of the recipes it buys?
@@ -713,7 +771,9 @@ function Leveling.Count()
     result = best
     NPP.Debug("leveling: %d -> %d, %d segments, %d recipes counted, %d routes tried", skill, target, #best.segments,
         #best.cands, runs)
+    counting = false
     Leveling.Open(true)
+    end)
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -865,7 +925,7 @@ function Leveling.ToQueue()
         NPP.Print(L("Not queued yet (not learned or not all in your bags): %s."), table.concat(later, ", "))
     end
     if #enchants > 0 then
-        NPP.Print(L("Enchants are cast by hand on your own gear (the item slot under the recipe, then Create): %s."),
+        NPP.Print(L("Enchants go on your own gear: put it in Naowh's item slot under the recipe, then Create (Create All repeats it): %s."),
             table.concat(enchants, ", "))
     end
 end
@@ -934,7 +994,7 @@ local function RowTooltip(self)
         GameTooltip:AddLine(L("Enchant your own gear: %s. The point comes from the cast, nothing comes back."):format(c.enchant.name),
             0.6, 0.9, 1, true)
         if not c.enchant.have then
-            GameTooltip:AddLine(L("You have no such item: buy any cheap one from a merchant (any quality will do)."), 1, 0.4, 0.4, true)
+            GameTooltip:AddLine(L("You have no such item: get one it goes on."), 1, 0.4, 0.4, true)
         end
         GameTooltip:Show()
         return
@@ -1226,7 +1286,7 @@ function Leveling.Render()
             text = text .. "\n" .. GREY .. L("Routes tried: %d (the cheapest is shown)."):format(r.runs) .. "|r"
         end
     end
-    total:SetText(big)
+    total:SetText(counting and (GREY .. L("Counting...") .. "|r") or big)
     info:SetText(text)
 
     -- learn lines

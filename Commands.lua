@@ -26,6 +26,7 @@ local function Help()
     NPP.Print(L("  /km explore - profession overview: every profession's recipes by profit per hour"))
     NPP.Print(L("  /km shop [clear|naowh|km] - our shopping list (naowh/km: where To shopping list goes)"))
     NPP.Print(L("  /km history [reset] - what you spent and earned by day (reset: clear it)"))
+    NPP.Print(L("  /km cd - crafts on a cooldown of all your characters"))
     NPP.Print(L("  /km selftest - check everything KisMax relies on (send me a screenshot of it)"))
     NPP.Print(L("  /km session - session plan: several profitable recipes with your money and bag space"))
     NPP.Print(L("  /km level [target] - levelling plan: the cheapest way to the target skill"))
@@ -424,6 +425,9 @@ local function Handle(msg)
             return NPP.Print(L("History cleared: counting from now."))
         end
         NPP.History.Toggle()
+    elseif cmd == "cd" or cmd == "cooldowns" then
+        if not (NPP.Cooldowns and NPP.Started("cooldowns")) then return NPP.Print(L("The cooldowns are off (see /km status).")) end
+        NPP.Cooldowns.Toggle()
     elseif cmd == "explore" then
         if not (NPP.Explorer and NPP.Started("explorer")) then return NPP.Print(L("The overview is off (see /km status).")) end
         NPP.Explorer.Toggle()
