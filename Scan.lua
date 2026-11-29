@@ -32,8 +32,23 @@ local function Later(fn)
 end
 
 local function HouseKey()
-    if not houseKey then
-        houseKey = (GetRealmName() or "?") .. "-" .. (UnitFactionGroup("player") or "")
+    if houseKey then return houseKey end
+    -- GetRealmName() is "" in some sessions on Forever: scans of those went under "-Alliance", and other sessions
+    -- read an older scan under the full name. Naowh's ns.RealmName falls back to what it saved.
+    local ns, faction = NPP.ns, UnitFactionGroup("player") or ""
+    local ok, realm = false, nil
+    if ns and type(ns.RealmName) == "function" then ok, realm = pcall(ns.RealmName) end
+    if not (ok and type(realm) == "string" and realm ~= "") then realm = GetRealmName() or "" end
+    local key = realm .. "-" .. faction
+    if realm == "" or realm:find("^%d+$") or faction == "" then return key end -- not known yet: ask again next time
+    houseKey = key
+    -- a scan left under the nameless key: take it when it is the newer one
+    local root, bare = _G.KisMaxAH, "-" .. faction
+    local stray = type(root) == "table" and root[bare]
+    if type(stray) == "table" then
+        local mine = root[key]
+        if type(mine) ~= "table" or (stray.time or 0) > (mine.time or 0) then root[key] = stray end
+        root[bare] = nil
     end
     return houseKey
 end
