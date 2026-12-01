@@ -114,6 +114,7 @@ function History.Render()
             row:Hide()
         end
     end
+    frame.scroll(#keys, ROWS, offset)
     if #keys == 0 then
         rows[1].cells[1]:SetText(GREY .. L("No days recorded yet.") .. "|r")
         for j = 2, #COLS do rows[1].cells[j]:SetText("") end
@@ -174,12 +175,15 @@ local function Build()
         bg:SetAllPoints()
         bg:SetColorTexture(0, 0, 0, 0.9)
     end
+    NPP.Look.Window(frame, 36)
+    NPP.Look.Headings(frame, -41, 20, PAD - 4, PAD - 4)
     tinsert(UISpecialFrames, "KisMaxHistory")
     local title = Font(frame, 15)
     title:SetPoint("TOPLEFT", PAD, -PAD)
     title:SetText(GOLD .. L("History by day") .. "|r")
     local close = Button(frame, "X", 24, 22, function() frame:Hide() end)
     close:SetPoint("TOPRIGHT", -PAD, -PAD + 2)
+    NPP.Look.Close(close)
 
     local x = PAD
     heads = {}
@@ -197,14 +201,7 @@ local function Build()
         local row = CreateFrame("Button", nil, frame)
         row:SetSize(LIST_W, ROW_H)
         row:SetPoint("TOPLEFT", PAD, -62 - (i - 1) * ROW_H)
-        if i % 2 == 0 then
-            local stripe = row:CreateTexture(nil, "BACKGROUND")
-            stripe:SetAllPoints()
-            stripe:SetColorTexture(1, 1, 1, 0.03)
-        end
-        local hl = row:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.08)
+        NPP.Look.Row(row, i)
         row.cells = {}
         local cx = 0
         for j, c in ipairs(COLS) do
@@ -224,6 +221,7 @@ local function Build()
     totals:SetPoint("BOTTOMLEFT", PAD, PAD)
     totals:SetPoint("RIGHT", -PAD, 0)
     totals:SetJustifyH("LEFT")
+    frame.scroll = NPP.Look.Scroll(frame, -62, ROWS * ROW_H)
     frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseWheel", function(_, delta)
         offset = math.max(0, offset - delta * 3)

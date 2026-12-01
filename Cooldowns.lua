@@ -134,7 +134,7 @@ function Cooldowns.Render()
             local c = row.cells
             local profit, guess = ProfitOf(x.e)
             c[1]:SetText(Who(x.ch))
-            c[2]:SetText(x.e.name or "?")
+            c[2]:SetText(x.e.item and NPP.Look.Item(x.e.item, x.e.name) or NPP.Look.Recipe(x.e.spell, nil, x.e.name))
             c[3]:SetText(x.left <= 0 and (GREEN .. L("ready") .. "|r") or (GREY .. L("in %s"):format(SecondsToTime(x.left)) .. "|r"))
             c[4]:SetText(profit and ((guess and "~" or "") .. NPP.Coins(math.floor(profit + 0.5))) or (GREY .. "-|r"))
             local _, _, period = NPP.RecipeCooldown(x.e.spell)
@@ -144,6 +144,7 @@ function Cooldowns.Render()
             row:Hide()
         end
     end
+    frame.scroll(#list, ROWS, offset)
     info:SetText((#list == 0 and L("Nothing recorded yet.") .. "\n" or "")
         .. GREY .. L("Each character records its own: open its professions once. Right-click a line to forget it.") .. "|r")
     frame:SetWidth(math.max(480, PAD * 2 + NPP.LayoutColumns(COLS, heads, rows, PAD, -44)))
@@ -187,6 +188,9 @@ local function Build()
         bg:SetAllPoints()
         bg:SetColorTexture(0, 0, 0, 0.9)
     end
+    NPP.Look.Window(frame, 36)
+    NPP.Look.Headings(frame, -41, 20, PAD - 4, PAD - 4)
+    frame.scroll = NPP.Look.Scroll(frame, -62, ROWS * ROW_H)
     tinsert(UISpecialFrames, "KisMaxCooldowns")
     local title = Font(frame, 15)
     title:SetPoint("TOPLEFT", PAD, -PAD)
@@ -199,6 +203,7 @@ local function Build()
         close:SetScript("OnClick", function() frame:Hide() end)
     end
     close:SetPoint("TOPRIGHT", -PAD, -PAD + 2)
+    NPP.Look.Close(close)
     heads, rows = {}, {}
     for _, c in ipairs(COLS) do
         local h = Font(frame, 12)
@@ -211,9 +216,7 @@ local function Build()
         row:SetSize(540, ROW_H)
         row:SetPoint("TOPLEFT", PAD, -62 - (i - 1) * ROW_H)
         row:RegisterForClicks("RightButtonUp")
-        local hl = row:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.08)
+        NPP.Look.Row(row, i)
         row.cells = {}
         for j, c in ipairs(COLS) do
             local fs = Font(row, 12)

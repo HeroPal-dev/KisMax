@@ -85,27 +85,15 @@ end
 -- Tooltip
 ---------------------------------------------------------------------------------------------------
 
-local function ItemName(id) return NPP.Profit and NPP.Profit.ItemName(id) or tostring(id) end
-
--- A tree drawn with tiny inline textures (fonts may not have box-drawing characters): a grey trunk and a twig,
--- "├" for a row with more below it, "└" for the last row.
-local LINE = "Interface\\Buttons\\WHITE8X8"
-local TRUNK_FULL = ("|T%s:16:1:7:0:8:8:0:8:0:8:105:105:105|t"):format(LINE)
-local TRUNK_HALF = ("|T%s:8:1:7:4:8:8:0:8:0:8:105:105:105|t"):format(LINE)
-local TWIG = ("|T%s:1:8:0:0:8:8:0:8:0:8:105:105:105|t"):format(LINE)
-
-local function Branch(last) return " " .. (last and TRUNK_HALF or TRUNK_FULL) .. TWIG .. " " end
-
-local function Icon(itemID)
-    local icon = C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID)
-    return icon and ("|T%s:14:14:0:0:64:64:5:59:5:59|t "):format(icon) or ""
+-- The chance's colour: green for the usual result, gold for the second, grey for the rare one.
+local function ChanceColor(pct)
+    if pct >= 50 then return "4dd17a" end
+    if pct >= 15 then return "ffd100" end
+    return "b3b3b3"
 end
 
--- how likely: often / sometimes / rarely, coloured
-local function Likely(pct)
-    if pct >= 50 then return L("often"), 0.30, 0.82, 0.48 end
-    if pct >= 15 then return L("sometimes"), 1.00, 0.82, 0.00 end
-    return L("rarely"), 0.70, 0.70, 0.70
+local function Percent(pct)
+    return (pct == math.floor(pct) and "%d%%" or "%.1f%%"):format(pct)
 end
 
 local function OnTooltip(tooltip, data)
@@ -122,18 +110,21 @@ local function OnTooltip(tooltip, data)
     local value = info.value and ("~" .. NPP.Coins(info.value)) or ("|cff888888" .. L("no price") .. "|r")
     local r, g, b = 0.70, 0.45, 1.00
     if not can then r, g, b = 0.55, 0.55, 0.55 end
-    tooltip:AddDoubleLine("|TInterface\\Icons\\INV_Enchant_Disenchant:14:14:0:0:64:64:5:59:5:59|t " .. L("KM disenchant"),
-        value, r, g, b, 1, 1, 1)
-    local n = #info.outcomes
-    for i, o in ipairs(info.outcomes) do
+    -- one row per result, the likeliest first: icon, name, how many | price of one, chance
+    local rows = {}
+    for _, o in ipairs(info.outcomes) do rows[#rows + 1] = o end
+    table.sort(rows, function(x, y)
+        if x.chance ~= y.chance then return x.chance > y.chance end
+        return x.itemID < y.itemID
+    end)
+    tooltip:AddLine(" ")
+    tooltip:AddDoubleLine(NPP.Look.Icon("Interface\\Icons\\INV_Enchant_Disenchant", 16) .. L("KM disenchant"), value, r, g, b, 1, 1, 1)
+    for _, o in ipairs(rows) do
         local qty = o.minimum == o.maximum and tostring(o.minimum) or (o.minimum .. "-" .. o.maximum)
         local each = NPP.PriceSource.AH(o.itemID)
-        local word, lr, lg, lb = Likely(o.chance)
-        local left = Branch(i == n) .. Icon(o.itemID) .. ItemName(o.itemID) .. " |cffaaaaaax" .. qty .. "|r"
-        local price = each and ("|cff999999" .. NPP.Coins(each) .. L(" each") .. "|r  ") or ""
-        local chance = ("|cff%02x%02x%02x%s %s%%|r"):format(lr * 255, lg * 255, lb * 255, word,
-            (o.chance == math.floor(o.chance)) and tostring(o.chance) or ("%.1f"):format(o.chance))
-        tooltip:AddDoubleLine(left, price .. chance, 0.9, 0.9, 0.9, 1, 1, 1)
+        local right = "|cff" .. ChanceColor(o.chance) .. Percent(o.chance) .. "|r"
+        if each then right = NPP.Coins(each) .. "   " .. right end
+        tooltip:AddDoubleLine(NPP.Look.Item(o.itemID, nil, 16) .. " |cffaaaaaax" .. qty .. "|r", right, 0.9, 0.9, 0.9, 1, 1, 1)
     end
     if not can then
         tooltip:AddLine("  " .. L("needs Enchanting %d (you: %d)"):format(info.skill or 1, mine), 0.6, 0.6, 0.6)

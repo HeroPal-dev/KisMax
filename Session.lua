@@ -455,12 +455,15 @@ local function Build()
         bg:SetAllPoints()
         bg:SetColorTexture(0, 0, 0, 0.9)
     end
+    NPP.Look.Window(frame, 36)
+    NPP.Look.Headings(frame, -41, 20, PAD - 4, PAD - 4)
     tinsert(UISpecialFrames, "KisMaxSession")
     local title = Font(frame, 15)
     title:SetPoint("TOPLEFT", PAD, -PAD)
     title:SetText(GOLD .. L("Session plan") .. "|r")
     local close = Button(frame, "X", 24, 22, function() frame:Hide() end)
     close:SetPoint("TOPRIGHT", -PAD, -PAD + 2)
+    NPP.Look.Close(close)
 
     local x = PAD
     heads = {}
@@ -478,14 +481,7 @@ local function Build()
         local row = CreateFrame("Button", nil, frame)
         row:SetSize(LIST_W, ROW_H)
         row:SetPoint("TOPLEFT", PAD, -62 - (i - 1) * ROW_H)
-        if i % 2 == 0 then
-            local stripe = row:CreateTexture(nil, "BACKGROUND")
-            stripe:SetAllPoints()
-            stripe:SetColorTexture(1, 1, 1, 0.03)
-        end
-        local hl = row:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.08)
+        NPP.Look.Row(row, i)
         row.cells = {}
         local cx = 0
         for j, c in ipairs(COLS) do
@@ -527,7 +523,7 @@ function Render()
         row.c = c
         if c then
             local profit = c.sale - c.cost
-            row.cells[1]:SetText(c.name)
+            row.cells[1]:SetText(NPP.Look.Recipe(c.id, c.v.output, c.name))
             row.cells[2]:SetText(tostring(c.count))
             row.cells[3]:SetText((profit >= 0 and GREEN or RED) .. NPP.Coins(profit) .. "|r")
             row.cells[4]:SetText(c.secs > 0 and NPP.Coins(math.floor(profit * 3600 / c.secs)) or "")

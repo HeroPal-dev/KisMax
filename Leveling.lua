@@ -1041,11 +1041,14 @@ local function Build()
         bg:SetAllPoints()
         bg:SetColorTexture(0, 0, 0, 0.9)
     end
+    NPP.Look.Window(frame, 34)
+    NPP.Look.Headings(frame, -TOP + 4, 20, PAD - 4, PAD - 4)
     tinsert(UISpecialFrames, "KisMaxLeveling")
     frame.title = Font(frame, 16)
     frame.title:SetPoint("TOPLEFT", PAD, -PAD)
     local close = Button(frame, "X", 24, 22, function() frame:Hide() end)
-    close:SetPoint("TOPRIGHT", -PAD, -PAD + 2)
+    close:SetPoint("TOPRIGHT", -PAD, -PAD + 4)
+    NPP.Look.Close(close)
 
     -- the big line: what the whole route costs
     total = Font(frame, 18)
@@ -1130,14 +1133,7 @@ local function Build()
         local row = CreateFrame("Button", nil, frame)
         row:SetSize(600, ROW_H)
         row:SetPoint("TOPLEFT", PAD, -(TOP + 18) - (i - 1) * ROW_H)
-        if i % 2 == 0 then
-            local stripe = row:CreateTexture(nil, "BACKGROUND")
-            stripe:SetAllPoints()
-            stripe:SetColorTexture(1, 1, 1, 0.03)
-        end
-        local hl = row:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.08)
+        NPP.Look.Row(row, i)
         row.cells = {}
         for j, c in ipairs(COLS) do
             local fs = Font(row, 12)
@@ -1223,7 +1219,7 @@ function Leveling.Render()
             c[1]:SetText((on and BOX_ON or BOX_OFF) .. ("%d-%d"):format(seg.from, seg.to))
             row.sel:SetShown(on and true or false)
             local e = seg.c.enchant
-            c[2]:SetText((seg.c.learned and "" or (GOLD .. "* |r")) .. seg.c.name
+            c[2]:SetText((seg.c.learned and "" or (GOLD .. "* |r")) .. NPP.Look.Recipe(seg.c.r.spell, seg.c.r.item, seg.c.name)
                 .. ((e and not e.have) and ("|cffff6060 (" .. L("no %s"):format(e.name) .. ")|r") or ""))
             c[3]:SetText(tostring(seg.crafts))
             c[4]:SetText(NPP.Coins(math.floor(seg.spend + 0.5)))
@@ -1452,6 +1448,7 @@ function RenderTabs()
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", x, -38)
         b:SetAlpha(e.on and 1 or 0.75)
+        NPP.Look.Pick(b, e.on)
         b:Show()
         x = x + b:GetWidth() + 4
     end

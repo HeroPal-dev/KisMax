@@ -3,7 +3,7 @@
 ## Notes: Profit, buy plans, levelling plans and trading for the NaowhForever Professions window. Not made by Naowh.
 ## Notes-ruRU: Прибыль, планы закупки и прокачки, торговля для окна профессий NaowhForever. Неофициальное дополнение.
 ## Author: KisMax
-## Version: 0.10.2
+## Version: 0.11.0
 ## Dependencies: NaowhForever, NaowhForever_Professions
 ## OptionalDeps: NaowhForever_QoL, TradeSkillMaster
 ## SavedVariables: KisMaxDB, KisMaxAH
@@ -11,6 +11,7 @@
 Locale.lua
 Core.lua
 TextFit.lua
+Look.lua
 Compat.lua
 Scan.lua
 Live.lua

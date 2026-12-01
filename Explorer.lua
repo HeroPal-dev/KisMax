@@ -14,10 +14,10 @@ local Explorer = {}
 NPP.Explorer = Explorer
 
 local PER_STEP = 40
-local ROWS, ROW_H = 20, 20
+local ROWS, ROW_H = 20, 22
 local LEFT_W, PAD, HEAD_H, TOP_H = 190, 10, 22, 64
 local COLS = {
-    { key = "name", title = "Recipe", w = 230, align = "LEFT", max = 320 },
+    { key = "name", title = "Recipe", w = 250, align = "LEFT", max = 380 },
     { key = "skill", title = "Skill", w = 50, align = "CENTER" },
     { key = "learn", title = "Learn", w = 125, align = "LEFT" },
     { key = "profit", title = "Per craft", w = 80, align = "RIGHT" },
@@ -128,7 +128,8 @@ local function BuildProfs()
     if not data then return end
     for id, d in pairs(data) do
         if type(d.recipes) == "table" and #d.recipes > 0 then
-            profs[#profs + 1] = { id = id, name = ProfName(id, d), recipes = d.recipes, done = 0 }
+            profs[#profs + 1] = { id = id, name = ProfName(id, d), recipes = d.recipes, done = 0,
+                icon = d.skillSpell and C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(d.skillSpell) or nil }
         end
     end
     table.sort(profs, function(a, b) return a.name < b.name end)
@@ -347,13 +348,16 @@ local function Build()
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     frame:SetClampedToScreen(true)
     Background(frame)
+    NPP.Look.Window(frame, 34)
+    NPP.Look.Headings(frame, -TOP_H, HEAD_H, PAD + LEFT_W + PAD - 4, PAD - 4)
     tinsert(UISpecialFrames, "KisMaxExplorer")
 
     local title = Font(frame, 15)
-    title:SetPoint("TOPLEFT", PAD, -PAD)
+    title:SetPoint("TOPLEFT", PAD, -PAD + 1)
     title:SetText(GOLD .. L("Profession overview") .. "|r")
     local close = Button(frame, "X", 24, 22, function() frame:Hide() end)
-    close:SetPoint("TOPRIGHT", -PAD, -PAD + 2)
+    close:SetPoint("TOPRIGHT", -PAD, -PAD + 4)
+    NPP.Look.Close(close)
     local recount = Button(frame, L("Recount"), 110, 22, function() Explorer.Scan() end)
     recount:SetPoint("RIGHT", close, "LEFT", -6, 0)
 
@@ -377,28 +381,31 @@ local function Build()
     frame.channel:HookScript("OnLeave", GameTooltip_Hide)
     frame.onlyProfit = Button(frame, "", 170, 22, function() Toggle("exploreOnlyProfit") end)
     frame.onlyProfit:SetPoint("LEFT", frame.channel, "RIGHT", 6, 0)
-    frame.onlySold = Button(frame, "", 210, 22, function()
-        local steps = { false, 0.5, 1, 3, 10 }
-        local now = NPP.Get("exploreMinSold")
-        local nextOne = steps[1]
-        for i, v in ipairs(steps) do
-            if v == now then nextOne = steps[i % #steps + 1] end
-        end
-        NPP.db.exploreMinSold = nextOne
+    -- sales per day: typed ("0.5", "1,5"); empty or 0 = any
+    local soldLabel = Font(frame, 12)
+    soldLabel:SetPoint("LEFT", frame.onlyProfit, "RIGHT", 12, 0)
+    soldLabel:SetText(L("AH demand from"))
+    frame.sold = NPP.Look.Edit(frame, 52, 20, function(text)
+        local n = tonumber((text:gsub(",", ".")))
+        NPP.db.exploreMinSold = n and n > 0 and n or false
         offset = 0
         Render()
     end)
-    frame.onlySold:SetPoint("LEFT", frame.onlyProfit, "RIGHT", 6, 0)
-    frame.onlySold:HookScript("OnEnter", function(self)
+    frame.sold:SetMaxLetters(7)
+    frame.sold:SetPoint("LEFT", soldLabel, "RIGHT", 6, 0)
+    local soldUnit = Font(frame, 12)
+    soldUnit:SetPoint("LEFT", frame.sold, "RIGHT", 6, 0)
+    soldUnit:SetText(L("sales per day"))
+    frame.sold:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(L("AH demand"), 1, 1, 1)
         GameTooltip:AddLine(L("DEMAND_FILTER_HELP"), 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine(L("Type any number and press Enter. Empty or 0: any demand."), 1, 0.82, 0, true)
         GameTooltip:Show()
     end)
-    frame.onlySold:HookScript("OnLeave", GameTooltip_Hide)
+    frame.sold:HookScript("OnLeave", GameTooltip_Hide)
     status = Font(frame, 11)
-    status:SetPoint("LEFT", frame.onlySold, "RIGHT", 10, 0)
-    status:SetPoint("RIGHT", -PAD, 0)
+    status:SetPoint("RIGHT", recount, "LEFT", -12, 0)
     status:SetJustifyH("RIGHT")
 
     -- professions
@@ -414,11 +421,22 @@ local function Build()
         b.bg:SetAllPoints()
         b.bg:SetColorTexture(1, 1, 1, 0.05)
         b.name = Font(b, 13)
-        b.name:SetPoint("TOPLEFT", 6, -4)
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(28, 28)
+        b.icon:SetPoint("LEFT", 8, 0)
+        b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        local accent = NPP.Look.Color("accent")
+        b.edge = b:CreateTexture(nil, "BORDER")
+        b.edge:SetColorTexture(accent.r, accent.g, accent.b, 1)
+        b.edge:SetPoint("TOPLEFT")
+        b.edge:SetPoint("BOTTOMLEFT")
+        b.edge:SetWidth(3)
+        NPP.Look.Row(b)
+        b.name:SetPoint("TOPLEFT", 42, -4)
         b.name:SetPoint("RIGHT", -6, 0)
         b.name:SetJustifyH("LEFT")
         b.best = Font(b, 11)
-        b.best:SetPoint("BOTTOMLEFT", 6, 4)
+        b.best:SetPoint("BOTTOMLEFT", 42, 4)
         b.best:SetPoint("RIGHT", -6, 0)
         b.best:SetJustifyH("LEFT")
         b:SetScript("OnClick", function(self)
@@ -473,14 +491,7 @@ local function Build()
         local row = CreateFrame("Button", nil, frame)
         row:SetSize(LIST_W, ROW_H)
         row:SetPoint("TOPLEFT", PAD + LEFT_W + PAD, headY - HEAD_H - (i - 1) * ROW_H)
-        if i % 2 == 0 then
-            local stripe = row:CreateTexture(nil, "BACKGROUND")
-            stripe:SetAllPoints()
-            stripe:SetColorTexture(1, 1, 1, 0.03)
-        end
-        local hl = row:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.08)
+        NPP.Look.Row(row, i)
         row.cells = {}
         local cx = 0
         for j, c in ipairs(COLS) do
@@ -497,6 +508,8 @@ local function Build()
         row:SetScript("OnClick", OnRowClick)
         rows[i] = row
     end
+    frame.scroll = NPP.Look.Scroll(frame, headY - HEAD_H, ROWS * ROW_H)
+    frame.soldWidth = function() return soldLabel:GetStringWidth() + 6 + frame.sold:GetWidth() + 6 + soldUnit:GetStringWidth() end
     frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseWheel", function(_, delta)
         offset = math.max(0, math.min(math.max(0, #shown - ROWS), offset - delta * 3))
@@ -526,7 +539,9 @@ function Render()
                 if (p.unknown or 0) > 0 then text = text .. GREY .. L(" (no price: %d)"):format(p.unknown) .. "|r" end
             end
             b.best:SetText(text)
-            b.bg:SetColorTexture(1, 1, 1, p == selected and 0.12 or 0.04)
+            b.bg:SetColorTexture(1, 1, 1, p == selected and 0.10 or 0.03)
+            b.edge:SetShown(p == selected)
+            b.icon:SetTexture(p.icon or "Interface\\Icons\\INV_Misc_Book_09")
             b:Show()
         else
             b:Hide()
@@ -538,12 +553,11 @@ function Render()
     end
     SetLabel(frame.onlyProfit, L("Only profitable: ") .. (NPP.Get("exploreOnlyProfit") and L("yes") or L("no")))
     local minSold = tonumber(NPP.Get("exploreMinSold"))
-    SetLabel(frame.onlySold, L("AH demand: ") .. (minSold and L("%s+/day"):format(minSold) or L("any")))
+    if not frame.sold:HasFocus() then frame.sold:SetText(minSold and ("%g"):format(minSold) or "") end
     local CH = { best = "Where it pays more", ah = "Auction house", vendor = "Merchant / disenchant" }
     SetLabel(frame.channel, L("Sell: ") .. L(CH[NPP.Get("exploreChannel")] or CH.best))
     NPP.FitButton(frame.channel, 120)
     NPP.FitButton(frame.onlyProfit, 150)
-    NPP.FitButton(frame.onlySold, 120)
     Collect()
     offset = math.max(0, math.min(offset, math.max(0, #shown - ROWS)))
     for i, row in ipairs(rows) do
@@ -551,7 +565,7 @@ function Render()
         row.row = data
         if data then
             local c = row.cells
-            c[1]:SetText(data.name .. (data.cooldown and (GOLD .. " " .. (data.period
+            c[1]:SetText(NPP.Look.Recipe(data.spell, data.item, data.name) .. (data.cooldown and (GOLD .. " " .. (data.period
                 and L("(cd %s)"):format(NPP.Plan.TimeText(data.period)) or L("(cd)")) .. "|r") or ""))
             c[2]:SetText(tostring(data.skill))
             c[3]:SetText(LearnText(data))
@@ -577,7 +591,17 @@ function Render()
     if job then text = L("Counting %d of %d... "):format(done, total) .. text end
     status:SetText(GREY .. text .. "|r")
     local width = NPP.LayoutColumns(COLS, headers, rows, PAD + LEFT_W + PAD, -TOP_H)
-    frame:SetWidth(PAD + LEFT_W + PAD + width + PAD)
+    -- at least as wide as the toolbar and the header need
+    local bar = PAD + LEFT_W + PAD + frame.channel:GetWidth() + frame.onlyProfit:GetWidth() + 6 + 12 + frame.soldWidth() + PAD
+    frame:SetWidth(math.max(PAD + LEFT_W + PAD + width + PAD, bar))
+    local best = 0
+    for _, d in ipairs(shown) do
+        if d.hour and d.hour > best then best = d.hour end
+    end
+    for _, row in ipairs(rows) do
+        if row.row then NPP.Look.Bar(row, best > 0 and (row.row.hour or 0) / best or 0) end
+    end
+    frame.scroll(#shown, ROWS, offset)
 end
 
 ---------------------------------------------------------------------------------------------------

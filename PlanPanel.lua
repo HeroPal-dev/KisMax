@@ -101,6 +101,7 @@ local function Build(win)
         bg:SetAllPoints()
         bg:SetColorTexture(0, 0, 0, 0.85)
     end
+    NPP.Look.Window(panel, 0)
     title = Font(panel, (St.FONT or 12) + 1)
     title:SetPoint("TOPLEFT", PAD, -PAD)
     title:SetJustifyH("LEFT")

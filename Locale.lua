@@ -390,21 +390,16 @@ local RU = {
     ["to a merchant"] = "торговцу",
     ["+ %d without a price"] = "+ %d без цены",
     ["Our numbers in Buy for / Sell for / Profit by the Create button"] = "Наши цифры в «Купить для / Продать за / Прибыль»",
-    ["often"] = "часто",
-    ["sometimes"] = "иногда",
-    ["rarely"] = "редко",
     [" each"] = "/шт",
     ["needs Enchanting %d (you: %d)"] = "нужно наложение чар %d (у тебя: %d)",
     ["%s d"] = "%s дн.",
-    ["AH demand: "] = "Спрос на аук.: ",
-    ["%s+/day"] = "от %s/день",
     ["any"] = "любой",
     ["AH demand"] = "Спрос на аукционе",
     ["EXPLORE_CHANNEL_HELP"] = "Куда этот обзор продаёт результат: где выгоднее, только аукцион или сразу "
         .. "(торговец или распыление, что дороже). Не зависит от фильтров окна профессии.",
     ["DEMAND_FILTER_HELP"] = "Прячет рецепты, которые продаются на аукционе реже, чем столько штук в день по TSM "
         .. "(это весь регион, на твоём сервере меньше). Рецепты, которые идут торговцу или в распыление, "
-        .. "не прячутся: торговец берёт всё. Дорогим вещам хватает и 0.5 в день, дешёвым партиям нужно больше.",
+        .. "не прячутся: торговец берёт всё. Рецепты, о продажах которых TSM не знает, прячутся. Дорогим вещам хватает и 0.5 в день, дешёвым партиям нужно больше.",
     ["At that rate: 5 sell in ~%s, 20 in ~%s (whole region; yours will be slower)."] =
         "С такой скоростью: 5 шт. уйдут за ~%s, 20 шт. — за ~%s (весь регион; у тебя медленнее).",
     ["Merchant / disenchant"] = "Торговец / распыление",
@@ -442,6 +437,9 @@ local RU = {
     ["Where to learn:"] = "Где изучить:",
     ["gear"] = "вещь",
     ["From: %d"] = "От: %d",
+    ["AH demand from"] = "Спрос на ауке от",
+    ["sales per day"] = "продаж в день",
+    ["Type any number and press Enter. Empty or 0: any demand."] = "Введи любое число и нажми Enter. Пусто или 0 - любой спрос.",
     ["Per day"] = "В день",
     ["%s/day"] = "%s/день",
     ["~%s per day"] = "~%s в день",
@@ -819,6 +817,8 @@ local RU = {
 
 -- Long help texts are looked up by key; English text for those keys.
 local EN = {
+    DEMAND_FILTER_HELP = "Hides recipes that sell on the auction house fewer times a day than this, by TSM (the whole region: "
+        .. "fewer on your realm) or whose sales are not known. What goes to a merchant or is disenchanted is never hidden.",
     DISCOUNT_HELP = "The Legacy perk that lowers merchant prices. Auto finds it in the tree and takes the percent from its description. "
         .. "Counted in merchant reagent prices and in merchant recipes in the levelling plan. Not found: /km perks lists the tree's nodes; "
         .. "or pick the percent by hand.",
