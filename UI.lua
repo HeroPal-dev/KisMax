@@ -338,7 +338,10 @@ local function AddPlanLines(tooltip, p, detail)
     tooltip:AddDoubleLine(L("Plan: %d crafts, ~%s items"):format(p.crafts, Num(p.units)),
         NPP.Coins(p.profit), 1, 1, 1, GREEN.r, GREEN.g, GREEN.b)
     tooltip:AddLine(L("Stops at: %s"):format(NPP.Plan.LimitText(p)), GREY.r, GREY.g, GREY.b)
-    if p.seconds and p.seconds > 0 then
+    if p.v and p.v.cooldown then
+        tooltip:AddDoubleLine(p.v.period and L("One per %s"):format(NPP.Plan.TimeText(p.v.period)) or L("One per cooldown"),
+            p.perDay and L("~%s per day"):format(NPP.Coins(p.perDay)) or "", GREY.r, GREY.g, GREY.b, GREY.r, GREY.g, GREY.b)
+    elseif p.seconds and p.seconds > 0 and p.perHour then
         tooltip:AddDoubleLine(L("Time: %s"):format(NPP.Plan.TimeText(p.seconds)),
             L("%s per hour"):format(NPP.Coins(p.perHour)), GREY.r, GREY.g, GREY.b, GREY.r, GREY.g, GREY.b)
     end
@@ -456,6 +459,9 @@ local function ValueText(e, mode)
     end
     if mode == "hour" then
         local p = NPP.Plan.ForEntry(e)
+        -- on a cooldown: per day (the order in the list goes by the real gold per hour, the cooldown counted in)
+        local perDay = p and p.v and p.v.cooldown and NPP.Profit.PerDay(p.v)
+        if perDay then return L("%s/day"):format(MoneyShort(perDay)), perDay >= 0 and GREEN or RED end
         if p and p.hourly then return MoneyShort(p.hourly), p.hourly >= 0 and GREEN or RED end
         return ""
     end

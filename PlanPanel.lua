@@ -239,7 +239,13 @@ local function Fill(id, item, name)
         if p.nextMargin then stop = stop .. L(" (next craft: %s)"):format(NPP.Coins(p.nextMargin)) end
         if p.soldPerDay then stop = stop .. L(", TSM ~%s sold per day"):format(Num(math.floor(p.soldPerDay * 10 + 0.5) / 10)) end
         out[#out + 1] = stop .. "|r"
-        if p.crafts > 0 and p.seconds then
+        if v.cooldown then
+            local _, left, period = NPP.RecipeCooldown(id)
+            out[#out + 1] = GOLD .. L("Cooldown: ") .. "|r" .. (left > 0 and L("ready in %s"):format(NPP.Plan.TimeText(left)) or L("ready now"))
+                .. (period and (GREY .. L(", one per %s"):format(NPP.Plan.TimeText(period)) .. "|r")
+                    or (GREY .. L(", length not known yet") .. "|r"))
+                .. (p.perDay and L(", ~%s per day"):format(NPP.Coins(p.perDay)) or "")
+        elseif p.crafts > 0 and p.seconds and p.perHour then
             out[#out + 1] = L("Time: %s%s (%s s per craft), ~%s per hour"):format(
                 p.castGuess and "~" or "", NPP.Plan.TimeText(p.seconds), Num(p.castTime), NPP.Coins(p.perHour))
                 .. (p.castGuess and (GREY .. L(" (cast time unknown, 3 s assumed)") .. "|r") or "")

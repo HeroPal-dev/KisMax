@@ -289,6 +289,11 @@ local function Compute(recipeID, outputOverride)
         end
     end
 
+    if v.cooldown and cap >= 1 then
+        cap = 1
+        p.limit = "cooldown"
+    end
+
     local state, Get = NewState(p)
     for _, part in ipairs(v.parts) do
         if not part.owned then
@@ -375,12 +380,15 @@ local function Compute(recipeID, outputOverride)
     p.units = p.crafts * v.made
     p.seconds, p.castTime, p.castGuess = Plan.Seconds(recipeID, p.crafts)
     p.seconds = p.seconds + p.subSeconds
-    if p.seconds > 0 then p.perHour = math.floor(p.profit * 3600 / p.seconds) end
+    if p.crafts > 0 then
+        p.perHour = NPP.Profit.PerHour(v, p.profit, p.seconds)
+        p.perDay = NPP.Profit.PerDay(v, p.profit)
+    end
     -- sort key "profit per hour": the plan's average; with no profitable craft, one craft's (negative) rate
     if p.perHour then
         p.hourly = p.perHour
     elseif v.profit then
-        p.hourly = math.floor(v.profit * 3600 / (v.seconds or (p.castTime + CAST_GAP)))
+        p.hourly = NPP.Profit.PerHour(v, v.profit, v.seconds or (p.castTime + CAST_GAP))
     end
 
     -- lines: the recipe's reagents, then the reagents of the intermediates crafted for it (b.sub)
@@ -532,6 +540,7 @@ local LIMITS = {
     profit = "next craft would not pay",
     money = "not enough money",
     bags = "not enough bag space",
+    cooldown = "one craft per cooldown",
     noprice = "no prices",
 }
 function Plan.LimitText(p)

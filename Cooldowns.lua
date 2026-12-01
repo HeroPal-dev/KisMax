@@ -18,6 +18,7 @@ local COLS = {
     { title = "Craft", w = 220, align = "LEFT", max = 320 },
     { title = "Ready", w = 130, align = "LEFT" },
     { title = "Profit now", w = 110, align = "RIGHT" },
+    { title = "Per day", w = 90, align = "RIGHT" },
 }
 local GREEN, GREY, GOLD = "|cff4dd17a", "|cff999999", "|cffffd100"
 
@@ -136,6 +137,8 @@ function Cooldowns.Render()
             c[2]:SetText(x.e.name or "?")
             c[3]:SetText(x.left <= 0 and (GREEN .. L("ready") .. "|r") or (GREY .. L("in %s"):format(SecondsToTime(x.left)) .. "|r"))
             c[4]:SetText(profit and ((guess and "~" or "") .. NPP.Coins(math.floor(profit + 0.5))) or (GREY .. "-|r"))
+            local _, _, period = NPP.RecipeCooldown(x.e.spell)
+            c[5]:SetText(profit and period and period > 0 and NPP.Coins(math.floor(profit * 86400 / period)) or (GREY .. "-|r"))
             row:Show()
         else
             row:Hide()

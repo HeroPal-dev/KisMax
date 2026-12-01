@@ -109,7 +109,8 @@ local function Evaluate(r, prof)
     end
     row.v = v
     row.profit, row.channel, row.seconds = v.profit, v.channel, v.seconds
-    if v.profit and v.seconds and v.seconds > 0 then row.hour = math.floor(v.profit * 3600 / v.seconds) end
+    -- on a cooldown: gold per hour over the cooldown's length, shown per day
+    row.hour, row.day, row.cooldown, row.period = NPP.Profit.PerHour(v), NPP.Profit.PerDay(v), v.cooldown, v.period
     row.reason = NPP.Profit.ReasonText(v)
     row.reasonKey = v.reason
     row.sold = PS.SoldPerDay(r.item)
@@ -147,7 +148,7 @@ local function Summarize(p)
         end
         if row and row.profit and row.profit > 0 then
             p.profitable = p.profitable + 1
-            if row.hour and (not p.best or row.hour > p.best) then p.best, p.bestRow = row.hour, row end
+            if row.hour and not row.cooldown and (not p.best or row.hour > p.best) then p.best, p.bestRow = row.hour, row end
         end
     end
 end
@@ -275,7 +276,10 @@ local function Tooltip(self)
     if row.seconds then
         GameTooltip:AddDoubleLine(L("Time per craft"), ("%.1f s"):format(row.seconds), 1, 1, 1, 1, 1, 1)
     end
-    if row.hour then GameTooltip:AddDoubleLine(L("Per hour"), NPP.Coins(row.hour), 1, 1, 1, 1, 1, 1) end
+    if row.cooldown then
+        GameTooltip:AddDoubleLine(row.period and L("One per %s"):format(NPP.Plan.TimeText(row.period)) or L("One per cooldown"),
+            row.day and L("~%s per day"):format(NPP.Coins(row.day)) or L("length not known yet"), 1, 0.82, 0, 1, 1, 1)
+    elseif row.hour then GameTooltip:AddDoubleLine(L("Per hour"), NPP.Coins(row.hour), 1, 1, 1, 1, 1, 1) end
     if row.sold then
         GameTooltip:AddDoubleLine(L("TSM region sells per day"), ("%.1f"):format(row.sold), 1, 1, 1, 1, 1, 1)
         if row.channel == "ah" and row.sold > 0 then
@@ -513,6 +517,8 @@ function Render()
             local text
             if p.best then
                 text = GREEN .. L("up to %s/h"):format(Short(p.best)) .. "|r " .. GREY .. L("(%d profitable)"):format(p.profitable) .. "|r"
+            elseif (p.profitable or 0) > 0 then -- only crafts on a cooldown pay
+                text = GREEN .. L("on a cooldown only") .. "|r " .. GREY .. L("(%d profitable)"):format(p.profitable) .. "|r"
             elseif p.done < #p.recipes then
                 text = GREY .. L("counting...") .. "|r"
             else
@@ -545,7 +551,8 @@ function Render()
         row.row = data
         if data then
             local c = row.cells
-            c[1]:SetText(data.name)
+            c[1]:SetText(data.name .. (data.cooldown and (GOLD .. " " .. (data.period
+                and L("(cd %s)"):format(NPP.Plan.TimeText(data.period)) or L("(cd)")) .. "|r") or ""))
             c[2]:SetText(tostring(data.skill))
             c[3]:SetText(LearnText(data))
             if data.profit then
@@ -553,7 +560,10 @@ function Render()
             else
                 c[4]:SetText(GREY .. "?" .. "|r")
             end
-            c[5]:SetText(data.hour and ((data.hour >= 0 and GREEN or RED) .. Short(data.hour) .. "|r") or (GREY .. "?|r"))
+            if data.cooldown then
+                c[5]:SetText(data.day and ((data.day >= 0 and GREEN or RED) .. L("%s/day"):format(Short(data.day)) .. "|r")
+                    or (GREY .. "?|r"))
+            else c[5]:SetText(data.hour and ((data.hour >= 0 and GREEN or RED) .. Short(data.hour) .. "|r") or (GREY .. "?|r")) end
             c[6]:SetText(data.sold and ("%.1f"):format(data.sold) or (GREY .. "-|r"))
             c[7]:SetText(data.channel and L(CHANNEL_TEXT[data.channel] or data.channel) or "")
             row:Show()

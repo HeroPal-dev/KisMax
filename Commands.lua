@@ -167,7 +167,7 @@ local function PlanCommand(rest)
     NPP.Print(L("  %d crafts, ~%s items. Cost %s, sale %s, profit %s. Stops at: %s."), p.crafts, p.units,
         NPP.Coins(p.cost), NPP.Coins(p.sale), NPP.Coins(p.profit), NPP.Plan.LimitText(p))
     if p.nextMargin then NPP.Print(L("  The next craft would make %s."), NPP.Coins(p.nextMargin)) end
-    if p.crafts > 0 and p.seconds then
+    if p.crafts > 0 and p.seconds and p.perHour and not v.cooldown then
         NPP.Print(L("  Time: %s (%s s per craft%s), ~%s per hour."), NPP.Plan.TimeText(p.seconds), p.castTime,
             p.castGuess and L(", guessed") or "", NPP.Coins(p.perHour))
     end

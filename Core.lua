@@ -150,7 +150,7 @@ end
 
 function NPP.ResetSettings()
     local kept = {} -- records, not settings: kept
-    for _, k in ipairs({ "sellList", "ledger", "ledgerDays", "ledgerMarketSeen", "shop", "shopPos", "chars", "cooldowns" }) do kept[k] = NPP.db[k] end
+    for _, k in ipairs({ "sellList", "ledger", "ledgerDays", "ledgerMarketSeen", "shop", "shopPos", "chars", "cooldowns", "cooldownPeriods" }) do kept[k] = NPP.db[k] end
     for k in pairs(NPP.db) do NPP.db[k] = nil end
     for k, v in pairs(NPP.DEFAULTS) do NPP.db[k] = v end
     for k, v in pairs(kept) do NPP.db[k] = v end
@@ -283,17 +283,58 @@ function NPP.IsRecipeSpell(spellID)
     return recipeSpells[spellID] == true or openSpells[spellID] == true
 end
 
--- Does a recipe have a cooldown (transmutes, mooncloth...)? Returns has, seconds left now (0 = ready).
+-- Does a recipe have a cooldown (transmutes, mooncloth...)? Returns has, seconds left now (0 = ready), how long the
+-- cooldown is in seconds (nil = not known yet).
 -- Same checks as Naowh's shopping list: its classic list, what its memory of learned recipes says, the spell's
 -- base cooldown, the recipe's live cooldown. Forever's own transmutes (Legionite...) are not on Naowh's list.
 local cooldownSeen, cooldownMakes, cooldownMakesAt = {}, nil, 0
-function NPP.RecipeCooldown(spellID)
+
+-- Transmutes are told by their name ("Transmute: ..." in any language: what stands before the colon in Arcanite's),
+-- as a cooldown they share can read 0 on the spell. Elemental Fire has none (Naowh's notes say so).
+local ARCANITE, ELEMENTAL_FIRE = 17187, 25146
+local DAY = 86400
+-- the lengths Naowh's notes give; the game's own value or one seen longer goes first
+local KNOWN_PERIOD = { [ARCANITE] = 2 * DAY, [18560] = 4 * DAY,
+    [11479] = DAY, [11480] = DAY, [17559] = DAY, [17560] = DAY, [17561] = DAY, [17562] = DAY, [17563] = DAY,
+    [17564] = DAY, [17565] = DAY, [17566] = DAY }
+local transmutePrefix
+
+function NPP.IsTransmute(spellID)
+    if not spellID or spellID == ELEMENTAL_FIRE then return false end
+    local get = C_Spell and C_Spell.GetSpellName
+    if not get then return false end
+    if not transmutePrefix then
+        local name = get(ARCANITE)
+        transmutePrefix = type(name) == "string" and name:match("^(.-:)") or nil
+        if not transmutePrefix then return false end
+    end
+    local name = get(spellID)
+    return type(name) == "string" and name:sub(1, #transmutePrefix) == transmutePrefix
+end
+
+local function CooldownPeriod(spellID)
+    if GetSpellBaseCooldown then
+        local ok, base = pcall(GetSpellBaseCooldown, spellID)
+        if ok and tonumber(base) and base > 0 then return base / 1000 end
+    end
+    local seen = NPP.db and type(NPP.db.cooldownPeriods) == "table" and tonumber(NPP.db.cooldownPeriods[spellID]) or nil
+    local known = KNOWN_PERIOD[spellID]
+    if seen and known then return math.max(seen, known) end
+    return seen or known
+end
+
+local function HasCooldown(spellID)
     if not spellID then return false, 0 end
     local P = NPP.P
     local left, isDay = 0, false
     if C_TradeSkillUI and C_TradeSkillUI.GetRecipeCooldown then
         local ok, l, day = pcall(C_TradeSkillUI.GetRecipeCooldown, spellID)
         if ok then left, isDay = tonumber(l) or 0, day and true or false end
+    end
+    if left > 0 and NPP.db then -- the longest ever seen: how long the cooldown is, where the game does not say
+        local t = type(NPP.db.cooldownPeriods) == "table" and NPP.db.cooldownPeriods or {}
+        NPP.db.cooldownPeriods = t
+        if left > (tonumber(t[spellID]) or 0) then t[spellID] = left end
     end
     if cooldownSeen[spellID] or left > 0 or isDay then
         cooldownSeen[spellID] = true
@@ -314,8 +355,15 @@ function NPP.RecipeCooldown(spellID)
         end
         has = cooldownMakes[spellID] == true
     end
+    if not has then has = NPP.IsTransmute(spellID) end
     if has then cooldownSeen[spellID] = true end
     return has and true or false, left
+end
+
+function NPP.RecipeCooldown(spellID)
+    local has, left = HasCooldown(spellID)
+    if not has then return false, 0 end
+    return true, left, CooldownPeriod(spellID)
 end
 
 local listWatch = CreateFrame("Frame")

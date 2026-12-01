@@ -120,7 +120,9 @@ local function Candidates()
                 end
                 -- a recipe on a cooldown (transmutes): one craft, and only when it is ready now
                 local cd, left = NPP.RecipeCooldown(id)
-                if cd then c.cap, c.cooldown = (left > 0) and 0 or 1, true end
+                if cd then c.cap, c.cooldown = math.min(c.cap, (left > 0) and 0 or 1), true end
+                -- transmutes share a cooldown (Naowh's notes: all but Arcanite for sure): one of them per session
+                c.transmute = cd and NPP.IsTransmute(id)
                 c.hour = v.profit / math.max(v.seconds or c.base, 0.1)
                 if c.cap > 0 then list[#list + 1] = c end
             end
@@ -168,8 +170,10 @@ local function Step()
         local best, bestScore, bestMargin
         for _, c in ipairs(r.cands) do
             if not c.blocked then
-                if c.count >= c.cap then
-                    c.blocked = c.demandCap and "demand" or "cap"
+                if c.transmute and r.transmuted and r.transmuted ~= c then
+                    c.blocked = "cooldown"
+                elseif c.count >= c.cap then
+                    c.blocked = c.cooldown and "cooldown" or c.demandCap and "demand" or "cap"
                 else
                     local snap = Save(r.state, c.items)
                     local cost, cash, secs = TakeOne(c, r.Get)
@@ -204,6 +208,7 @@ local function Step()
             t.cost, t.sale, t.cash, t.secs, t.crafts = t.cost + cost, t.sale + best.perCraft, t.cash + cash,
                 t.secs + best.base + secs, t.crafts + 1
             best.lastMargin = bestMargin
+            if best.transmute then r.transmuted = best end
         end
     end
     Render()
@@ -413,7 +418,7 @@ end
 local WHY = {
     cap = "plan limit (/km planmax)", demand = "demand (TSM sold per day)", supply = "reagents on sale run out",
     partial = "only part of the lots is loaded (refresh lots again)", profit = "next craft would not pay",
-    money = "not enough money", bags = "not enough bag space",
+    money = "not enough money", bags = "not enough bag space", cooldown = "one craft per cooldown",
 }
 
 local function RowTooltip(self)

@@ -54,7 +54,8 @@ local function Makers()
     if W.linked or not C_TradeSkillUI.GetAllRecipeIDs then return makers end
     for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or EMPTY) do
         local info = C_TradeSkillUI.GetRecipeInfo(id)
-        if info and info.learned then
+        -- a craft on a cooldown makes one in days: it cannot supply another recipe, whose reagent is bought
+        if info and info.learned and not NPP.RecipeCooldown(id) then
             local y = Yield(id)
             if y.output and not makers[y.output] then makers[y.output] = id end
         end
@@ -192,11 +193,14 @@ local function Compute(recipeID, outputOverride, channel)
     end
 
     v.seconds = CraftSeconds(recipeID)
+    local onCooldown, _, period = NPP.RecipeCooldown(recipeID)
+    if onCooldown then v.cooldown, v.period = true, period end
     local mode = NPP.Get("intermediates")
     if mode ~= "off" and v.output and #reagents > 0 then
         -- what one second of crafting this recipe earns when everything is bought ("hour" mode only)
         local rate = 0
-        if mode == "hour" and v.sale and v.missing == 0 and v.sale > v.cost then
+        -- (a craft on a cooldown waits for days: its seconds are not what limits it, rate stays 0)
+        if mode == "hour" and not v.cooldown and v.sale and v.missing == 0 and v.sale > v.cost then
             rate = (v.sale - v.cost) / v.seconds
         end
         v.rate = rate
@@ -243,6 +247,22 @@ function Profit.Get(recipeID, outputOverride, fresh, channel)
     v = Compute(recipeID, outputOverride, channel)
     cache[key] = v
     return v
+end
+
+-- Gold per hour of a profit: of crafting time, or, on a cooldown, of the cooldown's whole length (nil while that
+-- length is not known). Per day only for cooldowns.
+function Profit.PerHour(v, profit, seconds)
+    profit = profit or v.profit
+    if not profit then return end
+    if v.cooldown then return v.period and v.period > 0 and math.floor(profit * 3600 / v.period) or nil end
+    seconds = seconds or v.seconds
+    return seconds and seconds > 0 and math.floor(profit * 3600 / seconds) or nil
+end
+
+function Profit.PerDay(v, profit)
+    profit = profit or v.profit
+    if not (profit and v.cooldown and v.period and v.period > 0) then return end
+    return math.floor(profit * 86400 / v.period)
 end
 
 -- For a list entry of Naowh's recipe list.
