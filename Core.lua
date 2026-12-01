@@ -23,6 +23,11 @@ NPP.DEFAULTS = {
     depthPct = 10,          -- "depth" price: the price below which this % of the listed quantity sits
     saleChannel = "best",   -- "best" | "ah" | "vendor"
     cooldownNotice = true,  -- chat line at login: which cooldown crafts are ready on your characters
+    trustFact = true,       -- sorting: recipes that really sold for less than expected go down the list
+    sellAuto = true,        -- sell panel: opens with the auction house
+    sellTrade = true, sellConsumables = false, sellOther = false, -- what it shows
+    sellDuration = 2,       -- 1-3, the game's auction lengths
+    sellUndercut = "match", -- "match", "step" (the smallest step under), or a percent under the cheapest lot
     merchantDiscount = "auto", -- merchant prices: "auto" (the Legacy perk) or a percent typed by hand
     chefPoints = "auto",    -- Master Chef ranks: "auto" (read from the Legacy tree) or 0-5
     chefCount = true,       -- count Master Chef's extra results (the "overproduction") in the yield
@@ -150,7 +155,7 @@ end
 
 function NPP.ResetSettings()
     local kept = {} -- records, not settings: kept
-    for _, k in ipairs({ "sellList", "ledger", "ledgerDays", "ledgerMarketSeen", "shop", "shopPos", "chars", "cooldowns", "cooldownPeriods" }) do kept[k] = NPP.db[k] end
+    for _, k in ipairs({ "sellList", "ledger", "ledgerDays", "ledgerMarketSeen", "shop", "shopPos", "chars", "cooldowns", "cooldownPeriods", "mailSalesSince", "sellPick", "sellPos" }) do kept[k] = NPP.db[k] end
     for k in pairs(NPP.db) do NPP.db[k] = nil end
     for k, v in pairs(NPP.DEFAULTS) do NPP.db[k] = v end
     for k, v in pairs(kept) do NPP.db[k] = v end

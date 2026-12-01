@@ -637,9 +637,13 @@ NPP.Module("shop", { "core" }, function()
             NPP.Safe("shop panel", Shop.ShowPanel, false)
             -- check the list on its own a moment after the auction house opens
             if NPP.Get("autoShopCheck") and #AuctionItems() > 0 then
-                C_Timer.After(2, function()
-                    if HouseOpen() and not searching and not NPP.Live.Busy() then NPP.Safe("shop auto check", Shop.Search, true) end
-                end)
+                -- (the sell panel may be looking at prices: wait for it)
+                local function Check(n)
+                    if not HouseOpen() or searching then return end
+                    if not NPP.Live.Busy() then return Shop.Search(true) end
+                    if n < 60 then C_Timer.After(1, function() NPP.Safe("shop auto check", Check, n + 1) end) end
+                end
+                C_Timer.After(2, function() NPP.Safe("shop auto check", Check, 0) end)
             end
         elseif event == "AUCTION_HOUSE_CLOSED" then
             searching = false

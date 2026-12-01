@@ -77,7 +77,7 @@ local function LearnCost(r)
     if kind == "vendor" and type(r.vendors) == "table" then
         local side = MyFaction()
         for _, v in ipairs(r.vendors) do
-            local price = tonumber(v[7])
+            local price = tonumber(v[7]) and math.floor(tonumber(v[7]) * (NPP.Discount and NPP.Discount.Factor() or 1))
             if price and (type(v[3]) ~= "string" or v[3]:find(side, 1, true)) and (not best or price < best) then best = price end
         end
     end

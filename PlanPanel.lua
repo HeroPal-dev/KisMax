@@ -277,6 +277,12 @@ local function Fill(id, item, name)
         if p.noDepth then out[#out + 1] = RED .. L("Some reagents have no quantities: their price counts as unlimited.") .. "|r" end
         local lots = LotsLine(p)
         if lots then out[#out + 1] = lots end
+        local ratio, sold, expected, real
+        if NPP.Ledger and NPP.Started("ledger") and not item then ratio, sold, expected, real = NPP.Ledger.Ratio(id) end
+        if ratio then
+            out[#out + 1] = (ratio >= 0.9 and GREEN or RED) .. L("Expected %s each, really sold for %s (%d%%, %d sold)"):format(
+                NPP.Coins(expected), NPP.Coins(real), math.floor(ratio * 100 + 0.5), sold) .. "|r"
+        end
         local fact = NPP.Ledger and NPP.Started("ledger") and NPP.Ledger.Recipe(id)
         if fact then
             local color = fact.net >= 0 and GREEN or RED

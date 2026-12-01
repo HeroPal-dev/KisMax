@@ -18,7 +18,19 @@ local learnedInfos, infosDirty = {}, true
 local desc = true
 local stats = { sorted = 0, unknown = 0 }
 
+local PlainKey
+
+-- A recipe whose results sold for less than expected (Ledger.Ratio) goes down the list by as much.
 local function KeyOf(e, mode)
+    local key = PlainKey(e, mode)
+    if not key or key <= 0 or key >= ROI_INF or not NPP.Get("trustFact") then return key end
+    local id = e.recipe and e.recipe.recipeID
+    local ratio = id and NPP.Ledger and NPP.Started("ledger") and NPP.Ledger.Ratio(id)
+    if ratio and ratio < 0.9 then return key * math.max(0, ratio) end
+    return key
+end
+
+function PlainKey(e, mode)
     if mode == "none" then return nil end
     if mode == "total" then
         local p = NPP.Plan.ForEntry(e)

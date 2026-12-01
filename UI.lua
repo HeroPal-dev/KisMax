@@ -395,6 +395,13 @@ function UI.AddTooltip(tooltip, v, p)
     if v.chefRanks and v.chefRanks > 0 then
         tooltip:AddLine(L("Master Chef %d: +%s items per craft on average"):format(v.chefRanks, Num(v.extra or 0)), GREY.r, GREY.g, GREY.b)
     end
+    local ratio, sold, expected, real
+    if v.recipeID and NPP.Ledger and NPP.Started("ledger") then ratio, sold, expected, real = NPP.Ledger.Ratio(v.recipeID) end
+    if ratio then
+        local c = ratio >= 0.9 and GREEN or RED
+        tooltip:AddDoubleLine(L("Really sells for (%d sold)"):format(sold),
+            L("%d%% of expected: %s each"):format(math.floor(ratio * 100 + 0.5), NPP.Coins(real)), 1, 1, 1, c.r, c.g, c.b)
+    end
     local reason = NPP.Profit.ReasonText(v)
     if reason then tooltip:AddLine(reason, RED.r, RED.g, RED.b, true) end
     AddPlanLines(tooltip, p, shift)

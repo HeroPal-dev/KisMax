@@ -49,6 +49,15 @@ local function Colored(copper)
     return (copper >= 0 and GREEN or RED) .. NPP.Coins(copper) .. "|r"
 end
 
+-- what the day's crafts were expected to make when they were crafted; nil before that was recorded
+local function Planned(day)
+    local sum
+    for _, r in pairs(day.recipes or {}) do
+        if r.plan then sum = (sum or 0) + r.plan end
+    end
+    return sum
+end
+
 local function Best(day)
     local best, bestName
     for _, r in pairs(day.recipes or {}) do
@@ -74,7 +83,7 @@ end
 
 local function Sum(keys, days, n)
     local since = NPP.Ledger.DayKey(time() - (n - 1) * 86400)
-    local s = { spent = 0, earned = 0, crafts = 0, secs = 0 }
+    local s = { spent = 0, earned = 0, crafts = 0, secs = 0, other = 0, plan = 0, planned = false }
     for _, k in ipairs(keys) do
         if k >= since then
             local d = days[k]
@@ -82,6 +91,9 @@ local function Sum(keys, days, n)
             s.earned = s.earned + Earned(d)
             s.crafts = s.crafts + (d.crafts or 0)
             s.secs = s.secs + (d.secs or 0)
+            s.other = s.other + (d.ahOther or 0)
+            local p = Planned(d)
+            if p then s.plan, s.planned = s.plan + p, true end
         end
     end
     return s
@@ -126,11 +138,17 @@ function History.Render()
         return "\n    " .. L("per hour of crafting: %s (%s of crafting)"):format(Colored(math.floor((s.earned - s.spent) * 3600 / s.secs)),
             NPP.Plan.TimeText(s.secs))
     end
+    local function More(s)
+        local bits = {}
+        if s.planned then bits[#bits + 1] = L("crafts were to make %s"):format(Colored(s.plan)) end
+        if s.other > 0 then bits[#bits + 1] = L("other auction sales %s"):format(NPP.Coins(s.other)) end
+        return #bits > 0 and ("\n    " .. table.concat(bits, ", ")) or ""
+    end
     totals:SetText(L("7 days: spent %s, sales %s, result %s, crafts %d"):format(NPP.Coins(w.spent),
-        NPP.Coins(w.earned), Colored(w.earned - w.spent), w.crafts) .. PerHour(w) .. "\n"
+        NPP.Coins(w.earned), Colored(w.earned - w.spent), w.crafts) .. PerHour(w) .. More(w) .. "\n"
         .. L("30 days: spent %s, sales %s, result %s, crafts %d"):format(NPP.Coins(m.spent),
-        NPP.Coins(m.earned), Colored(m.earned - m.spent), m.crafts) .. PerHour(m) .. "\n"
-        .. GREY .. L("Auction sales come from Naowh's The Market ledger (its mail records).") .. "|r")
+        NPP.Coins(m.earned), Colored(m.earned - m.spent), m.crafts) .. PerHour(m) .. More(m) .. "\n"
+        .. GREY .. L("Auction sales count when you take their money from the mail, since 0.12. Unsold goods are not in the result.") .. "|r")
     frame:SetWidth(PAD * 2 + NPP.LayoutColumns(COLS, heads, rows, PAD, -44))
 end
 
@@ -142,6 +160,11 @@ local function DayTooltip(self)
     GameTooltip:AddDoubleLine(L("Merchants (bought)"), NPP.Coins(d.vendorSpent or 0), 1, 1, 1, 1, 1, 1)
     GameTooltip:AddDoubleLine(L("Merchants paid"), NPP.Coins(d.vendorEarned or 0), 1, 1, 1, 1, 1, 1)
     GameTooltip:AddDoubleLine(L("Auction sales (mail)"), NPP.Coins(d.ahEarned or 0), 1, 1, 1, 1, 1, 1)
+    if (d.ahOther or 0) > 0 then
+        GameTooltip:AddDoubleLine(L("Other auction sales"), NPP.Coins(d.ahOther), 1, 1, 1, 1, 1, 1)
+    end
+    local plan = Planned(d)
+    if plan then GameTooltip:AddDoubleLine(L("Expected from the crafts"), NPP.Coins(plan), 1, 1, 1, 1, 0.82, 0) end
     local list = {}
     for _, r in pairs(d.recipes or {}) do list[#list + 1] = r end
     table.sort(list, function(a, b) return (a.earned or 0) > (b.earned or 0) end)
@@ -157,7 +180,7 @@ end
 
 local function Build()
     frame = CreateFrame("Frame", "KisMaxHistory", UIParent)
-    frame:SetSize(WIDTH, 60 + 22 + ROWS * ROW_H + 100)
+    frame:SetSize(WIDTH, 60 + 22 + ROWS * ROW_H + 136)
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("HIGH")
     frame:SetMovable(true)

@@ -9,8 +9,11 @@
 --                       selling), at the item's merchant price; what comes back that was not bought was bought
 --                       back. (The buyback list holds only 12 stacks, too few for a batch of crafts.)
 --   crafts              UNIT_SPELLCAST_SUCCEEDED of a recipe of the open profession
---   auction sales       from Naowh's The Market ledger (the money that came by mail for a sold auction), when The
---                       Market is installed: its "auction" entries of items your recipes make, on their own day
+--   auction sales       the mailbox: a sale's invoice whose money was taken (it left the mail and came to you). The
+--                       deposit the game gives back is not income. What you craft counts as sales, the rest (herbs,
+--                       leather, loot) apart as other auction income. Older ones: Naowh's The Market ledger, if on.
+-- A recipe's expectation: what each craft's results were to sell for when crafted (Ledger.Ratio compares it with what
+-- they really sold for).
 -- Not recorded: single (non-stackable) auction purchases, deposits, repairs.
 -- A recipe's real result: what its sold results brought minus its reagents' cost for those units,
 -- each reagent at the average price you actually paid (the market price when you bought none: "~").
@@ -77,6 +80,12 @@ local function DayRecipe(day, recipeID, name)
     end
     r.name = name or r.name
     return r
+end
+
+-- What an auction of something you did not craft brought.
+local function OtherSale(copper, at)
+    local day = Day(at)
+    day.ahOther = (day.ahOther or 0) + copper
 end
 
 function Ledger.Reset()
@@ -181,6 +190,10 @@ local function Sold(itemID, qty, copper, where, at)
     if recipeID then
         local dr = DayRecipe(day, recipeID, name)
         dr.earned = dr.earned + copper
+        local r = d.recipes[recipeID]
+        if r and (r.planUnits or 0) > 0 then
+            r.factUnits, r.factEarned = (r.factUnits or 0) + qty, (r.factEarned or 0) + copper
+        end
     end
     NPP.Debug("ledger: sold %d x %s for %s", qty, itemID, copper)
     Changed()
@@ -392,6 +405,12 @@ local function OnCast(spellID)
     day.secs = (day.secs or 0) + ((NPP.Profit and NPP.Profit.CraftSeconds) and NPP.Profit.CraftSeconds(spellID) or 3.3)
     local dr = DayRecipe(day, spellID, r.name)
     dr.crafts = dr.crafts + 1
+    -- what this craft is expected to sell for, and to make
+    local okV, v = pcall(NPP.Profit.Get, spellID)
+    if okV and type(v) == "table" and v.unitSale and v.made then
+        r.planSale, r.planUnits = (r.planSale or 0) + v.unitSale * v.made, (r.planUnits or 0) + v.made
+        if v.profit then dr.plan = (dr.plan or 0) + v.profit end
+    end
     if not r.output then
         local ok, output = pcall(NPP.P.Recipes.OutputItem, spellID)
         if ok and output then r.output = output end
@@ -468,10 +487,11 @@ local function ImportAuctionSales()
     if not (guid and NPP.db) then return end
     NPP.db.ledgerMarketSeen = type(NPP.db.ledgerMarketSeen) == "table" and NPP.db.ledgerMarketSeen or {}
     local last = NPP.db.ledgerMarketSeen[guid] or (time() - KEEP_DAYS * 86400)
+    local own = tonumber(NPP.db.mailSalesSince) or math.huge -- from then on the mailbox is read here
     local newest, taken = last, 0
     for i = 1, #data.at do
         local at = data.at[i]
-        if type(at) == "number" and at > last and data.kind[i] == "auction" and (tonumber(data.amount[i]) or 0) > 0 then
+        if type(at) == "number" and at > last and at < own and data.kind[i] == "auction" and (tonumber(data.amount[i]) or 0) > 0 then
             local item = data.item[i]
             local itemID = type(item) == "number" and item > 0 and item
                 or (type(item) == "string" and C_Item.GetItemInfoInstant and C_Item.GetItemInfoInstant(item)) or nil
@@ -487,6 +507,129 @@ local function ImportAuctionSales()
 end
 Ledger.ImportAuctionSales = ImportAuctionSales
 
+---------------------------------------------------------------------------------------------------
+-- Auction sales from the mailbox
+---------------------------------------------------------------------------------------------------
+
+local INVOICE_COUNT = 11
+local inbox          -- [key] = { n, name, qty, amount, money } of the sale invoices on show
+local inboxMoney     -- your money at the last look
+local lastMoney, moneyAt = 0, 0 -- your money and when it last changed
+local takenSales = {} -- invoices gone from the inbox whose money has not been seen yet
+
+local function Plain(v) return not (issecretvalue and issecretvalue(v)) end
+
+local function ReadInbox()
+    local now = {}
+    for i = 1, (GetInboxNumItems and GetInboxNumItems() or 0) do
+        local _, _, sender, subject, money = GetInboxHeaderInfo(i)
+        local kind, name, buyer, _, _, deposit = GetInboxInvoiceInfo(i)
+        if kind == "seller" and Plain(money) and Plain(name) and type(money) == "number" and money > 0 and name then
+            local qty = tonumber((select(INVOICE_COUNT, GetInboxInvoiceInfo(i)))) or 1
+            local key = table.concat({ tostring(sender), tostring(subject), tostring(buyer), tostring(money), tostring(qty) }, "|")
+            local e = now[key]
+            if e then
+                e.n = e.n + 1
+            else
+                deposit = tonumber(deposit) or 0
+                now[key] = { n = 1, name = name, qty = math.max(1, qty), money = money,
+                    amount = deposit > 0 and deposit < money and money - deposit or money }
+            end
+        end
+    end
+    return now
+end
+
+-- The invoice names the item; the game finds it by name when it has seen it, else the results of your recipes do.
+local function ItemByName(name)
+    local id = C_Item.GetItemInfoInstant and C_Item.GetItemInfoInstant(name)
+    if type(id) == "number" then return id end
+    for output in pairs(Relevant().result) do
+        if NPP.Profit and NPP.Profit.ItemName(output) == name then return output end
+    end
+end
+
+local function OnMailSale(e)
+    local id = ItemByName(e.name)
+    NPP.Debug("ledger: auction sale by mail: %s x%d, %s", e.name, e.qty, e.amount)
+    if id and Ledger.IsCraftedGood(id) then
+        Sold(id, e.qty, e.amount, "ah")
+    else
+        OtherSale(e.amount)
+    end
+end
+
+-- settle: only count what is pending (the mailbox is closed: its list is empty, nothing was taken by that)
+local function LookInbox(settle)
+    if not inbox then return end
+    if GetMoney() ~= lastMoney then lastMoney, moneyAt = GetMoney(), GetTime() end
+    if not settle then
+        local now = ReadInbox()
+        for key, e in pairs(inbox) do
+            local gone = e.n - (now[key] and now[key].n or 0)
+            for _ = 1, gone do takenSales[#takenSales + 1] = { e = e, key = key, at = GetTime() } end
+        end
+        -- an invoice that is back was not taken (the list was empty for a moment while it loaded)
+        for key, e in pairs(now) do
+            local back = e.n - (inbox[key] and inbox[key].n or 0)
+            for i = #takenSales, 1, -1 do
+                if back <= 0 then break end
+                if takenSales[i].key == key then
+                    table.remove(takenSales, i)
+                    back = back - 1
+                end
+            end
+        end
+        inbox = now
+    end
+    -- a sale counts once its money has come; other money (a letter's) may come in between, so only enough is asked
+    local left = GetMoney() - inboxMoney
+    local i = 1
+    while i <= #takenSales do
+        local t = takenSales[i]
+        if left >= t.e.money then
+            left = left - t.e.money
+            inboxMoney = inboxMoney + t.e.money
+            table.remove(takenSales, i)
+            OnMailSale(t.e)
+        elseif GetTime() - t.at > 30 then
+            table.remove(takenSales, i) -- it left the list without its money: pushed out by newer mail
+        else
+            i = i + 1
+        end
+    end
+    -- money that came in stays to be matched for a moment: it can arrive before the list changes
+    if #takenSales == 0 and GetTime() - moneyAt > 5 then inboxMoney = GetMoney() end
+end
+
+local function OnMail(event)
+    if event == "MAIL_SHOW" then
+        inbox, inboxMoney = ReadInbox(), GetMoney()
+        lastMoney, moneyAt = inboxMoney, 0
+        wipe(takenSales)
+    elseif event == "MAIL_CLOSED" then
+        LookInbox(true)
+        -- money of the last letters may still be on its way
+        C_Timer.After(2, function()
+            if not (_G.MailFrame and _G.MailFrame:IsShown()) then NPP.Safe("ledger mail", LookInbox, true) end
+            if not (_G.MailFrame and _G.MailFrame:IsShown()) then inbox = nil end
+        end)
+    else
+        LookInbox()
+    end
+end
+
+-- How what a recipe's results really sold for compares with what was expected when they were crafted (1 = as
+-- expected), once enough of them sold: ratio, units sold, expected each, real each. nil before that.
+local RATIO_UNITS = 10
+function Ledger.Ratio(recipeID)
+    local d = Ledger.Data()
+    local r = d and d.recipes[recipeID]
+    if not (r and (r.factUnits or 0) >= RATIO_UNITS and (r.planUnits or 0) >= RATIO_UNITS and (r.planSale or 0) > 0) then return end
+    local expected, real = r.planSale / r.planUnits, r.factEarned / r.factUnits
+    return real / expected, r.factUnits, expected, real
+end
+
 function Ledger.ResetDays()
     if NPP.db then NPP.db.ledgerDays = nil end
 end
@@ -496,6 +639,15 @@ NPP.Module("ledger", { "core" }, function()
     NPP.Safe("ledger clean", CleanOldCasts)
     -- auction sales: a moment after logging in, and after mail (where their money comes)
     C_Timer.After(5, function() NPP.Safe("ledger auction sales", ImportAuctionSales) end)
+    if not NPP.db.mailSalesSince then NPP.db.mailSalesSince = time() end
+    if GetInboxInvoiceInfo and GetInboxHeaderInfo then
+        local box = CreateFrame("Frame")
+        for _, e in ipairs({ "MAIL_SHOW", "MAIL_CLOSED", "MAIL_INBOX_UPDATE", "PLAYER_MONEY" }) do pcall(box.RegisterEvent, box, e) end
+        box:SetScript("OnEvent", function(_, event)
+            if event == "PLAYER_MONEY" and not inbox then return end
+            NPP.Safe("ledger mail", OnMail, event)
+        end)
+    end
     local mail = CreateFrame("Frame")
     local waiting = false
     for _, e in ipairs({ "MAIL_CLOSED", "MAIL_INBOX_UPDATE", "PLAYER_MONEY" }) do pcall(mail.RegisterEvent, mail, e) end
