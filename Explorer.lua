@@ -15,7 +15,7 @@ NPP.Explorer = Explorer
 
 local PER_STEP = 40
 local ROWS, ROW_H = 20, 22
-local LEFT_W, PAD, HEAD_H, TOP_H = 190, 10, 22, 64
+local LEFT_W, PAD, HEAD_H, TOP_H = 220, 10, 22, 64
 local COLS = {
     { key = "name", title = "Recipe", w = 250, align = "LEFT", max = 380 },
     { key = "skill", title = "Skill", w = 50, align = "CENTER" },
@@ -55,7 +55,7 @@ local function Short(copper)
     local a = math.abs(copper)
     local text
     if a >= 10000 then
-        text = L("%sg"):format(("%.1f"):format(a / 10000))
+        text = L("%sg"):format((a >= 1000000 and "%.0f" or "%.1f"):format(a / 10000))
     elseif a >= 100 then
         text = L("%ds"):format(math.floor(a / 100))
     else
@@ -433,12 +433,18 @@ local function Build()
         b.edge:SetWidth(3)
         NPP.Look.Row(b)
         b.name:SetPoint("TOPLEFT", 42, -4)
-        b.name:SetPoint("RIGHT", -6, 0)
         b.name:SetJustifyH("LEFT")
+        b.name:SetWordWrap(false)
+        b.count = Font(b, 11)
+        b.count:SetPoint("TOPRIGHT", -6, -5)
+        b.count:SetJustifyH("RIGHT")
+        b.count:SetWordWrap(false)
+        b.name:SetPoint("RIGHT", b.count, "LEFT", -6, 0)
         b.best = Font(b, 11)
         b.best:SetPoint("BOTTOMLEFT", 42, 4)
         b.best:SetPoint("RIGHT", -6, 0)
         b.best:SetJustifyH("LEFT")
+        b.best:SetWordWrap(false)
         b:SetScript("OnClick", function(self)
             selected = self.prof
             offset = 0
@@ -529,9 +535,9 @@ function Render()
             b.name:SetText((p == selected and GOLD or "") .. p.name .. (p == selected and "|r" or ""))
             local text
             if p.best then
-                text = GREEN .. L("up to %s/h"):format(Short(p.best)) .. "|r " .. GREY .. L("(%d profitable)"):format(p.profitable) .. "|r"
+                text = GREEN .. L("up to %s/h"):format(Short(p.best)) .. "|r"
             elseif (p.profitable or 0) > 0 then -- only crafts on a cooldown pay
-                text = GREEN .. L("on a cooldown only") .. "|r " .. GREY .. L("(%d profitable)"):format(p.profitable) .. "|r"
+                text = GREEN .. L("on a cooldown only") .. "|r"
             elseif p.done < #p.recipes then
                 text = GREY .. L("counting...") .. "|r"
             else
@@ -539,6 +545,7 @@ function Render()
                 if (p.unknown or 0) > 0 then text = text .. GREY .. L(" (no price: %d)"):format(p.unknown) .. "|r" end
             end
             b.best:SetText(text)
+            b.count:SetText((p.profitable or 0) > 0 and (GREY .. p.profitable .. "|r") or "")
             b.bg:SetColorTexture(1, 1, 1, p == selected and 0.10 or 0.03)
             b.edge:SetShown(p == selected)
             b.icon:SetTexture(p.icon or "Interface\\Icons\\INV_Misc_Book_09")
