@@ -7,6 +7,16 @@ It does not change or copy Naowh's files: it uses Naowh's public tables and hook
 Requires **NaowhForever** and **NaowhForever_Professions**. Works better with **TradeSkillMaster** (prices) and
 **NaowhForever_QoL** (auction scan).
 
+## Install and update
+
+1. Download **KisMax.zip** from the [latest release](https://github.com/HeroPal-dev/KisMax/releases/latest)
+   (not "Source code").
+2. Delete the old `KisMax` folder in `_forever_/Interface/AddOns` and unpack the archive there.
+3. Restart the game: after an update with new files `/reload` is not enough.
+
+Settings and history are in the `WTF` folder and stay. With git: `git clone https://github.com/HeroPal-dev/KisMax.git`
+in `AddOns` once, then `git -C KisMax pull`.
+
 ## What it does
 
 - **Profit in the recipe list**: per craft, ROI, the whole buy plan, or per hour of crafting; sale channel:

@@ -1,0 +1,45 @@
+# A pushed tag (v0.12.1) becomes a release with KisMax.zip: the folder KisMax, ready for Interface\AddOns.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: The tag is the version in the toc
+        run: |
+          toc="$(sed -n 's/^## Version: *//p' KisMax.toc | tr -d '\r')"
+          if [ "v$toc" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME, but KisMax.toc says $toc"
+            exit 1
+          fi
+
+      - name: Every file the toc lists is there
+        run: |
+          bad=0
+          while IFS= read -r line; do
+            line="$(printf '%s' "$line" | tr -d '\r')"
+            case "$line" in ""|"#"*) continue ;; esac
+            if [ ! -f "$line" ]; then echo "missing: $line"; bad=1; fi
+          done < KisMax.toc
+          exit $bad
+
+      - name: Archive
+        run: git archive --format=zip --prefix=KisMax/ -o KisMax.zip "$GITHUB_REF_NAME"
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git log -1 --format=%b "$GITHUB_REF_NAME" | grep -v '^Co-Authored-By:' > notes.txt || true
+          gh release create "$GITHUB_REF_NAME" KisMax.zip --title "KisMax ${GITHUB_REF_NAME#v}" --notes-file notes.txt --verify-tag
