@@ -201,7 +201,8 @@ local function Compute(recipeID, outputOverride, channel)
         local rate = 0
         -- (a craft on a cooldown waits for days: its seconds are not what limits it, rate stays 0)
         if mode == "hour" and not v.cooldown and v.sale and v.missing == 0 and v.sale > v.cost then
-            rate = (v.sale - v.cost) / v.seconds
+            local hour = Profit.PerHour(v, v.sale - v.cost, v.seconds)
+            rate = hour and hour / 3600 or (v.sale - v.cost) / v.seconds
         end
         v.rate = rate
         for _, part in ipairs(v.parts) do
@@ -249,20 +250,47 @@ function Profit.Get(recipeID, outputOverride, fresh, channel)
     return v
 end
 
+-- How many crafts' results the auction house takes a day from you: TSM's region sales per day, your share of them
+-- (demandShare: an assumption, the region is many realms and sellers), over what one craft makes. nil = no limit known
+-- to set (not sold on the auction house, the limit is off, no TSM); second value true = TSM does not know its sales.
+function Profit.CraftsPerDay(v)
+    if v.channel ~= "ah" or not v.output or not NPP.Get("hourByDemand") then return end
+    if not NPP.PriceSource.TSMAvailable() then return end
+    local sold = NPP.PriceSource.SoldPerDay(v.output)
+    if not sold then return nil, true end
+    local share = math.max(1, math.min(100, tonumber(NPP.Get("demandShare")) or 10)) / 100
+    return sold * share / math.max(v.made or 1, 0.1)
+end
+
 -- Gold per hour of a profit: of crafting time, or, on a cooldown, of the cooldown's whole length (nil while that
--- length is not known). Per day only for cooldowns.
-function Profit.PerHour(v, profit, seconds)
+-- length is not known). crafts: how many the profit and the seconds are for (1). An hour of crafting counts no more
+-- than the auction house takes in a day. nil when the sales are not known. Second value: true when demand cut it.
+function Profit.PerHour(v, profit, seconds, crafts)
     profit = profit or v.profit
     if not profit then return end
-    if v.cooldown then return v.period and v.period > 0 and math.floor(profit * 3600 / v.period) or nil end
-    seconds = seconds or v.seconds
-    return seconds and seconds > 0 and math.floor(profit * 3600 / seconds) or nil
+    local perDay, unknown = Profit.CraftsPerDay(v)
+    if v.cooldown then
+        if not (v.period and v.period > 0) or unknown then return end
+        local made = 86400 / v.period -- crafts a day
+        local used = perDay and math.min(made, perDay) or made
+        return math.floor(profit * used / 24), used < made
+    end
+    seconds, crafts = seconds or v.seconds, math.max(1, crafts or 1)
+    if not (seconds and seconds > 0) then return end
+    if profit <= 0 then return math.floor(profit * 3600 / seconds) end
+    if unknown then return end
+    local made = crafts * 3600 / seconds -- crafts an hour
+    local used = perDay and math.min(made, perDay) or made
+    return math.floor(profit / crafts * used), used < made
 end
 
 function Profit.PerDay(v, profit)
     profit = profit or v.profit
     if not (profit and v.cooldown and v.period and v.period > 0) then return end
-    return math.floor(profit * 86400 / v.period)
+    local perDay, unknown = Profit.CraftsPerDay(v)
+    if unknown then return end
+    local made = 86400 / v.period
+    return math.floor(profit * (perDay and math.min(made, perDay) or made))
 end
 
 -- For a list entry of Naowh's recipe list.

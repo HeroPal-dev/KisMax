@@ -343,7 +343,7 @@ local function AddPlanLines(tooltip, p, detail)
             p.perDay and L("~%s per day"):format(NPP.Coins(p.perDay)) or "", GREY.r, GREY.g, GREY.b, GREY.r, GREY.g, GREY.b)
     elseif p.seconds and p.seconds > 0 and p.perHour then
         tooltip:AddDoubleLine(L("Time: %s"):format(NPP.Plan.TimeText(p.seconds)),
-            L("%s per hour"):format(NPP.Coins(p.perHour)), GREY.r, GREY.g, GREY.b, GREY.r, GREY.g, GREY.b)
+            L("%s per hour"):format(NPP.Coins(p.perHour)) .. (p.hourCut and L(" (as much as sells)") or ""), GREY.r, GREY.g, GREY.b, GREY.r, GREY.g, GREY.b)
     end
     if p.soldPerDay then
         tooltip:AddLine(L("TSM region sells ~%s per day"):format(Num(p.soldPerDay)), GREY.r, GREY.g, GREY.b)

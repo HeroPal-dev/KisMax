@@ -381,7 +381,7 @@ local function Compute(recipeID, outputOverride)
     p.seconds, p.castTime, p.castGuess = Plan.Seconds(recipeID, p.crafts)
     p.seconds = p.seconds + p.subSeconds
     if p.crafts > 0 then
-        p.perHour = NPP.Profit.PerHour(v, p.profit, p.seconds)
+        p.perHour, p.hourCut = NPP.Profit.PerHour(v, p.profit, p.seconds, p.crafts)
         p.perDay = NPP.Profit.PerDay(v, p.profit)
     end
     -- sort key "profit per hour": the plan's average; with no profitable craft, one craft's (negative) rate

@@ -437,6 +437,19 @@ local RU = {
     ["Where to learn:"] = "Где изучить:",
     ["gear"] = "вещь",
     ["From: %d"] = "От: %d",
+    [" (as much as sells)"] = " (сколько продаётся)",
+    ["sales not known"] = "продажи неизвестны",
+    ["Counted: %s crafts sell in a day (your %d%% of the region's sales)."] =
+        "Учтено: за день продаётся крафтов: %s (твои %d%% от продаж региона).",
+    ["Without that limit: %s per hour."] = "Без этого ограничения: %s в час.",
+    ["TSM does not know how much of it sells: no gold per hour."] = "TSM не знает, сколько этого продаётся: голды в час нет.",
+    ["Gold per hour: only what sells in a day"] = "Голда в час: только то, что продастся за день",
+    ["Your share of the region's sales"] = "Твоя доля от продаж региона",
+    ["HOUR_HELP"] = "Голда в час считается не более чем по стольким крафтам, сколько аукцион купит за день. "
+        .. "Без этого дорогая вещь, которую берут раз в неделю, показывает тысячи золотых в час. "
+        .. "На продажу торговцу и распыление не влияет.",
+    ["SHARE_HELP"] = "TSM знает продажи по всему региону: это все сервера и все продавцы. Здесь - какая часть из них твоя. "
+        .. "Точного числа никто не знает, 10% - предположение. Если твои товары расходятся быстрее, поставь больше.",
     ["Sell from your bags"] = "Продажа из сумок",
     ["At the auction house: post what is in the bags, one per click."] = "На аукционе: выставить то, что в сумках, по клику на лот.",
     ["Open the sell panel with the auction house"] = "Открывать панель продажи вместе с аукционом",
@@ -874,6 +887,10 @@ local EN = {
     DEMAND_FILTER_HELP = "Hides recipes that sell on the auction house fewer times a day than this, by TSM (the whole region: "
         .. "fewer on your realm) or whose sales are not known. What goes to a merchant or is disenchanted is never hidden.",
     SELL_CUT_HELP = "The same as the cheapest lot that is not yours, the smallest step under it, or a percent under it. A few lots far under the rest do not count.",
+    HOUR_HELP = "Gold per hour counts no more crafts than the auction house takes in a day. Without it an expensive item that "
+        .. "sells once a week shows thousands of gold per hour. Merchant sales and disenchanting are not affected.",
+    SHARE_HELP = "TSM knows the whole region's sales: every realm and every seller. This is the part of them that is yours. "
+        .. "Nobody knows the real number; 10% is an assumption. Raise it when your goods sell faster.",
     DISCOUNT_HELP = "The Legacy perk that lowers merchant prices. Auto finds it in the tree and takes the percent from its description. "
         .. "Counted in merchant reagent prices and in merchant recipes in the levelling plan. Not found: /km perks lists the tree's nodes; "
         .. "or pick the percent by hand.",

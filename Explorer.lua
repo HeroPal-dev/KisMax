@@ -110,7 +110,9 @@ local function Evaluate(r, prof)
     row.v = v
     row.profit, row.channel, row.seconds = v.profit, v.channel, v.seconds
     -- on a cooldown: gold per hour over the cooldown's length, shown per day
-    row.hour, row.day, row.cooldown, row.period = NPP.Profit.PerHour(v), NPP.Profit.PerDay(v), v.cooldown, v.period
+    row.hour, row.cut = NPP.Profit.PerHour(v)
+    row.day, row.cooldown, row.period = NPP.Profit.PerDay(v), v.cooldown, v.period
+    row.perDay, row.noSales = NPP.Profit.CraftsPerDay(v)
     row.reason = NPP.Profit.ReasonText(v)
     row.reasonKey = v.reason
     row.sold = PS.SoldPerDay(r.item)
@@ -136,7 +138,7 @@ local function BuildProfs()
 end
 
 local function Summarize(p)
-    p.best, p.bestRow, p.profitable, p.unknown, p.losing = nil, nil, 0, 0, 0
+    p.best, p.bestRow, p.profitable, p.unknown, p.losing, p.noSales = nil, nil, 0, 0, 0, 0
     p.reasons = {}
     for _, r in ipairs(p.recipes) do
         local row = results[r.spell]
@@ -149,6 +151,7 @@ local function Summarize(p)
         end
         if row and row.profit and row.profit > 0 then
             p.profitable = p.profitable + 1
+            if row.noSales then p.noSales = p.noSales + 1 end
             if row.hour and not row.cooldown and (not p.best or row.hour > p.best) then p.best, p.bestRow = row.hour, row end
         end
     end
@@ -280,7 +283,18 @@ local function Tooltip(self)
     if row.cooldown then
         GameTooltip:AddDoubleLine(row.period and L("One per %s"):format(NPP.Plan.TimeText(row.period)) or L("One per cooldown"),
             row.day and L("~%s per day"):format(NPP.Coins(row.day)) or L("length not known yet"), 1, 0.82, 0, 1, 1, 1)
-    elseif row.hour then GameTooltip:AddDoubleLine(L("Per hour"), NPP.Coins(row.hour), 1, 1, 1, 1, 1, 1) end
+    elseif row.hour then
+        GameTooltip:AddDoubleLine(L("Per hour"), NPP.Coins(row.hour), 1, 1, 1, 1, 1, 1)
+    end
+    if row.cut and row.perDay then
+        GameTooltip:AddLine(L("Counted: %s crafts sell in a day (your %d%% of the region's sales)."):format(
+            ("%.1f"):format(row.perDay), tonumber(NPP.Get("demandShare")) or 10), 1, 0.82, 0, true)
+        if not row.cooldown and row.profit and row.seconds and row.seconds > 0 then
+            GameTooltip:AddLine(L("Without that limit: %s per hour."):format(NPP.Coins(math.floor(row.profit * 3600 / row.seconds))), 0.6, 0.6, 0.6, true)
+        end
+    elseif row.noSales and row.profit and row.profit > 0 then
+        GameTooltip:AddLine(L("TSM does not know how much of it sells: no gold per hour."), 1, 0.6, 0.3, true)
+    end
     if row.sold then
         GameTooltip:AddDoubleLine(L("TSM region sells per day"), ("%.1f"):format(row.sold), 1, 1, 1, 1, 1, 1)
         if row.channel == "ah" and row.sold > 0 then
@@ -536,8 +550,8 @@ function Render()
             local text
             if p.best then
                 text = GREEN .. L("up to %s/h"):format(Short(p.best)) .. "|r"
-            elseif (p.profitable or 0) > 0 then -- only crafts on a cooldown pay
-                text = GREEN .. L("on a cooldown only") .. "|r"
+            elseif (p.profitable or 0) > 0 then -- what pays is on a cooldown, or its sales are not known
+                text = (p.noSales or 0) > 0 and (GREY .. L("sales not known") .. "|r") or (GREEN .. L("on a cooldown only") .. "|r")
             elseif p.done < #p.recipes then
                 text = GREY .. L("counting...") .. "|r"
             else
@@ -680,6 +694,11 @@ local function Retry()
     NPP.Safe("explorer", Step)
 end
 
+-- The settings the numbers depend on.
+function Explorer.Basis()
+    return table.concat({ tostring(NPP.Get("hourByDemand")), tostring(NPP.Get("demandShare")), tostring(NPP.Get("exploreChannel")) }, "|")
+end
+
 function Explorer.Scan()
     if not RecipeData() then return NPP.Print(L("Naowh's recipe data was not found.")) end
     BuildProfs()
@@ -689,6 +708,7 @@ function Explorer.Scan()
         if selected and p.id == selected.id then selected = p end
     end
     retries = 0
+    frame.counted = Explorer.Basis()
     job = { p = 1, r = 1 }
     Render()
     NPP.Safe("explorer", Step)
@@ -698,7 +718,7 @@ function Explorer.Open()
     if not RecipeData() then return NPP.Print(L("Naowh's recipe data was not found.")) end
     if not frame then Build() end
     frame:Show()
-    if not next(results) and not job then
+    if frame.counted ~= Explorer.Basis() or (not next(results) and not job) then
         Explorer.Scan()
     else
         Render()

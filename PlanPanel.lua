@@ -249,6 +249,7 @@ local function Fill(id, item, name)
         elseif p.crafts > 0 and p.seconds and p.perHour then
             out[#out + 1] = L("Time: %s%s (%s s per craft), ~%s per hour"):format(
                 p.castGuess and "~" or "", NPP.Plan.TimeText(p.seconds), Num(p.castTime), NPP.Coins(p.perHour))
+                .. (p.hourCut and (GREY .. L(" (as much as sells)") .. "|r") or "")
                 .. (p.castGuess and (GREY .. L(" (cast time unknown, 3 s assumed)") .. "|r") or "")
         end
         if p.budget then
