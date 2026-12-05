@@ -23,6 +23,7 @@ NPP.DEFAULTS = {
     depthPct = 10,          -- "depth" price: the price below which this % of the listed quantity sits
     saleChannel = "best",   -- "best" | "ah" | "vendor"
     cooldownNotice = true,  -- chat line at login: which cooldown crafts are ready on your characters
+    deOnlyWorth = true,     -- disenchanting: only what brings more as materials than sold
     trustFact = true,       -- sorting: recipes that really sold for less than expected go down the list
     sellAuto = true,        -- sell panel: opens with the auction house
     sellTrade = true, sellConsumables = false, sellOther = false, -- what it shows

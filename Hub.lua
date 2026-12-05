@@ -84,6 +84,8 @@ local TOOLS = {
       frame = "KisMaxShop", open = function() if NPP.Shop then NPP.Shop.ShowPanel(true) end end },
     { title = "Sell from your bags", text = "At the auction house: post what is in the bags, one per click.", icon = "Interface\\Icons\\INV_Misc_Coin_05",
       frame = "KisMaxSell", open = function() if NPP.SellAH then NPP.SellAH.Open() end end },
+    { title = "Disenchanting", text = "The next item that is worth it, on one key or macro.", icon = "Interface\\Icons\\INV_Enchant_Disenchant",
+      frame = "KisMaxDisenchanter", open = function() if NPP.Disenchanter then NPP.Disenchanter.Open() end end },
     { title = "Cooldowns", text = "Transmutes and such on all your characters.", icon = "Interface\\Icons\\INV_Misc_PocketWatch_02",
       frame = "KisMaxCooldowns", open = function() if NPP.Cooldowns then NPP.Cooldowns.Open() end end },
     { title = "History by day", text = "What you spent and earned crafting.", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01",

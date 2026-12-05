@@ -26,6 +26,7 @@ local function Help()
     NPP.Print(L("  /km explore - profession overview: every profession's recipes by profit per hour"))
     NPP.Print(L("  /km shop [clear|naowh|km] - our shopping list (naowh/km: where To shopping list goes)"))
     NPP.Print(L("  /km history [reset] - what you spent and earned by day (reset: clear it)"))
+    NPP.Print(L("  /km de - disenchant the next item that is worth it (one press each)"))
     NPP.Print(L("  /km post - at the auction house: sell what is in the bags"))
     NPP.Print(L("  /km cd - crafts on a cooldown of all your characters"))
     NPP.Print(L("  /km selftest - check everything KisMax relies on (send me a screenshot of it)"))
@@ -426,6 +427,9 @@ local function Handle(msg)
             return NPP.Print(L("History cleared: counting from now."))
         end
         NPP.History.Toggle()
+    elseif cmd == "de" then
+        if not (NPP.Disenchanter and NPP.Started("disenchanter")) then return NPP.Print(L("Disenchanting is off (see /km status).")) end
+        NPP.Disenchanter.Toggle()
     elseif cmd == "post" then
         if not (NPP.SellAH and NPP.Started("sellah")) then return NPP.Print(L("The sell panel is off (see /km status).")) end
         NPP.SellAH.Toggle()
