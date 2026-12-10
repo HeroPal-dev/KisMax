@@ -292,6 +292,29 @@ function NPP.IsRecipeSpell(spellID)
     return recipeSpells[spellID] == true or openSpells[spellID] == true
 end
 
+-- Specializations (Armorsmith, Tribal Leatherworking, Gnomish Engineer...): Naowh's recipe data marks a recipe that
+-- needs one with spec = the specialization's spell (from Naowh 1.8). Known: that spell is in your spellbook.
+local specSpells
+function NPP.SpecSpells()
+    if specSpells then return specSpells end
+    specSpells = {}
+    local ns = NPP.ns
+    local data = ns and type(ns.RecipeData) == "table" and ns.RecipeData or {}
+    for _, prof in pairs(data) do
+        for _, r in ipairs(type(prof) == "table" and type(prof.recipes) == "table" and prof.recipes or {}) do
+            if r.spec then specSpells[r.spec] = true end
+        end
+    end
+    return specSpells
+end
+
+function NPP.KnowsSpec(spell)
+    if not spell then return true end
+    local book = C_SpellBook and C_SpellBook.IsSpellKnown
+    if book then return book(spell) == true end
+    return IsSpellKnown and IsSpellKnown(spell) or false
+end
+
 -- Does a recipe have a cooldown (transmutes, mooncloth...)? Returns has, seconds left now (0 = ready), how long the
 -- cooldown is in seconds (nil = not known yet).
 -- Same checks as Naowh's shopping list: its classic list, what its memory of learned recipes says, the spell's

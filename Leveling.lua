@@ -88,7 +88,21 @@ local function SaveMe()
     local realm = Realm()
     if realm ~= "" then me.realm = realm end
     -- professions are not known yet just after logging in (and not any more while logging out): keep the last
-    if next(profs) then me.profs = profs end
+    if next(profs) then
+        me.profs = profs
+        local specs = {}
+        for spell in pairs(NPP.SpecSpells()) do
+            if NPP.KnowsSpec(spell) then specs[spell] = true end
+        end
+        me.specs = specs
+    end
+end
+
+-- Has the planned character the specialization a recipe needs? An alt's: as it saved it (not saved yet: no).
+local function SpecOK(r)
+    if not r.spec then return true end
+    if planAlt then return type(planAlt.specs) == "table" and planAlt.specs[r.spec] == true end
+    return NPP.KnowsSpec(r.spec)
 end
 
 local function RecipeDataOf(line)
@@ -462,7 +476,7 @@ local function Candidates(profID, from, to, excluded)
             enchant = { name = L("gear"), have = true } -- an enchant Naowh has no slot for
         end
         if r.spell and (r.item or enchant) and grey and yellow and yellow <= grey and grey > from
-            and not (excluded and excluded[r.spell]) and not Cooldown(r.spell) then
+            and not (excluded and excluded[r.spell]) and not Cooldown(r.spell) and SpecOK(r) then
             local learned
             if learnedSet then learned = learnedSet[r.spell] == true else learned = ri and ri.learned or false end
             local sources, learnCost, how = {}, 0, "learned"
@@ -1274,7 +1288,7 @@ function Leveling.Render()
             text = text .. "\n" .. GREY .. (r.known and L("Learned recipes as Naowh remembers them (open the profession once to update).")
                 or L("You do not have this profession: every recipe counts as not learned.")) .. "|r"
         end
-        text = text .. "\n" .. GREY .. L("Expected values: a craft gives a point with its colour's chance. Reagents from your bags first, then the cheapest lots. Recipes with a cooldown (transmutes) are left out.") .. "|r"
+        text = text .. "\n" .. GREY .. L("Expected values: a craft gives a point with its colour's chance. Reagents from your bags first, then the cheapest lots. Recipes with a cooldown (transmutes) are left out.") .. " " .. L("So are recipes of a specialization you do not have.") .. "|r"
         if r.profID == 333 then
             text = text .. "\n" .. GREY .. L("Enchants go on your own gear: you pay only the reagents, nothing comes back.") .. "|r"
         end

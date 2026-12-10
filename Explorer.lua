@@ -113,6 +113,7 @@ local function Evaluate(r, prof)
     row.hour, row.cut = NPP.Profit.PerHour(v)
     row.day, row.cooldown, row.period = NPP.Profit.PerDay(v), v.cooldown, v.period
     row.perDay, row.noSales = NPP.Profit.CraftsPerDay(v)
+    if r.spec then row.spec, row.specKnown = r.spec, NPP.KnowsSpec(r.spec) end
     row.reason = NPP.Profit.ReasonText(v)
     row.reasonKey = v.reason
     row.sold = PS.SoldPerDay(r.item)
@@ -304,6 +305,14 @@ local function Tooltip(self)
         end
     end
     if row.reason then GameTooltip:AddLine(row.reason, 1, 0.33, 0.33, true) end
+    if row.spec then
+        local name = C_Spell.GetSpellName(row.spec) or ("#" .. row.spec)
+        if row.specKnown then
+            GameTooltip:AddLine(L("Needs %s: you have it."):format(name), 0.3, 0.82, 0.48, true)
+        else
+            GameTooltip:AddLine(L("Needs %s: this character does not have it."):format(name), 1, 0.33, 0.33, true)
+        end
+    end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(L("Learn: ") .. LearnText(row), 1, 1, 1)
     if r.source == "vendor" and type(r.vendors) == "table" then
@@ -586,7 +595,8 @@ function Render()
         row.row = data
         if data then
             local c = row.cells
-            c[1]:SetText(NPP.Look.Recipe(data.spell, data.item, data.name) .. (data.cooldown and (GOLD .. " " .. (data.period
+            c[1]:SetText(NPP.Look.Recipe(data.spell, data.item, data.name)
+                .. ((data.spec and not data.specKnown) and (" |cffff5555" .. L("(spec)") .. "|r") or "") .. (data.cooldown and (GOLD .. " " .. (data.period
                 and L("(cd %s)"):format(NPP.Plan.TimeText(data.period)) or L("(cd)")) .. "|r") or ""))
             c[2]:SetText(tostring(data.skill))
             c[3]:SetText(LearnText(data))
