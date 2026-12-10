@@ -40,6 +40,27 @@ end
 
 local priceTable = setmetatable({}, { __index = function(_, id) return NPP.PriceSource.AH(id) end })
 
+-- How many of a result come on average. Naowh's tables give the range only and its value takes the middle.
+-- TSM's disenchant table for Forever (LibTSMData/Destroy/Disenchant.lua) gives Epic gear of item level 61+
+-- 1.666 Nexus Crystals out of 1-2 (two about twice in three); everywhere else it agrees with the middle.
+local EPIC = 4
+local TSM_AVERAGE = { [EPIC .. ":1:2"] = 1.666 }
+
+function DE.Average(quality, o)
+    return TSM_AVERAGE[quality .. ":" .. o.minimum .. ":" .. o.maximum] or (o.minimum + o.maximum) / 2
+end
+
+-- Copper the results bring before the cut, or nil when one has no price.
+local function Expected(quality, outcomes)
+    local total = 0
+    for _, o in ipairs(outcomes) do
+        local each = priceTable[o.itemID]
+        if not each then return end
+        total = total + o.chance / 100 * DE.Average(quality, o) * each
+    end
+    return total
+end
+
 -- { value = copper after the AH cut (nil when a material has no price), outcomes, skill = Enchanting needed }
 -- or nil when the item cannot be disenchanted (not gear, not green/blue/purple, or item data not loaded yet).
 function DE.Info(itemID)
@@ -62,8 +83,9 @@ function DE.Info(itemID)
         cache[itemID] = false
         return
     end
-    local gross = V.Expected(classID, quality, level, priceTable)
-    c = { value = gross and math.floor(gross * AH_CUT) or nil, outcomes = outcomes, skill = V.RequiredSkill(level, quality) }
+    local gross = Expected(quality, outcomes)
+    c = { value = gross and math.floor(gross * AH_CUT) or nil, outcomes = outcomes, quality = quality,
+        skill = V.RequiredSkill(level, quality) }
     cache[itemID] = c
     return c
 end
@@ -121,7 +143,8 @@ local function OnTooltip(tooltip, data)
     tooltip:AddLine(" ")
     tooltip:AddDoubleLine(NPP.Look.Icon("Interface\\Icons\\INV_Enchant_Disenchant", 16) .. L("KM disenchant"), value, r, g, b, 1, 1, 1)
     for _, o in ipairs(rows) do
-        local qty = o.minimum == o.maximum and tostring(o.minimum) or (o.minimum .. "-" .. o.maximum)
+        local qty = o.minimum == o.maximum and tostring(o.minimum)
+            or (o.minimum .. "-" .. o.maximum .. (" (~%s)"):format((("%.2f"):format(DE.Average(info.quality, o)):gsub("0+$", ""):gsub("%.$", ""))))
         local each = NPP.PriceSource.AH(o.itemID)
         local right = "|cff" .. ChanceColor(o.chance) .. Percent(o.chance) .. "|r"
         if each then right = NPP.Coins(each) .. "   " .. right end
