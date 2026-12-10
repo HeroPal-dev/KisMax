@@ -25,7 +25,7 @@ NPP.DEFAULTS = {
     cooldownNotice = true,  -- chat line at login: which cooldown crafts are ready on your characters
     deOnlyWorth = true,     -- disenchanting: only what brings more as materials than sold
     trustFact = true,       -- sorting: recipes that really sold for less than expected go down the list
-    sellAuto = true,        -- sell panel: opens with the auction house
+    sellAuto = false,       -- sell panel: opens with the auction house (the "KM: sell" button opens it anyway)
     sellTrade = true, sellConsumables = false, sellOther = false, -- what it shows
     sellDuration = 2,       -- 1-3, the game's auction lengths
     sellUndercut = "match", -- "match", "step" (the smallest step under), or a percent under the cheapest lot
@@ -159,7 +159,7 @@ end
 
 function NPP.ResetSettings()
     local kept = {} -- records, not settings: kept
-    for _, k in ipairs({ "sellList", "ledger", "ledgerDays", "ledgerMarketSeen", "shop", "shopPos", "chars", "cooldowns", "cooldownPeriods", "mailSalesSince", "sellPick", "sellPos" }) do kept[k] = NPP.db[k] end
+    for _, k in ipairs({ "sellList", "ledger", "ledgerDays", "ledgerMarketSeen", "shop", "shopPos", "chars", "cooldowns", "cooldownPeriods", "mailSalesSince", "sellPick", "sellPos", "sellAutoOff" }) do kept[k] = NPP.db[k] end
     for k in pairs(NPP.db) do NPP.db[k] = nil end
     for k, v in pairs(NPP.DEFAULTS) do NPP.db[k] = v end
     for k, v in pairs(kept) do NPP.db[k] = v end
@@ -430,6 +430,8 @@ local function Start()
     for k, v in pairs(NPP.DEFAULTS) do
         if db[k] == nil then db[k] = v end
     end
+    -- 0.13.5: the sell panel no longer opens by itself; it had been on for everyone (turn it on again in the hub)
+    if not db.sellAutoOff then db.sellAuto, db.sellAutoOff = false, true end
     NPP.db = db
     NPP.UpdateLanguage()
     NPP.Compat.Run()
