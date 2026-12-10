@@ -68,12 +68,13 @@ function DE.Info(itemID)
     return c
 end
 
--- Copper one item brings disenchanted (materials sold on the AH), if this character can disenchant it.
+-- Copper one item brings disenchanted (materials sold on the AH), if this character can disenchant it - or anyone
+-- can, with deFriend on (someone you mail the items to disenchants them: their skill is not known, so it is not asked).
 function DE.ValueFor(itemID)
     if not NPP.Get("deChannel") then return end
     local info = DE.Info(itemID)
     if not (info and info.value) then return end
-    if (info.skill or 1) > DE.Skill() then return end
+    if not NPP.Get("deFriend") and (info.skill or 1) > DE.Skill() then return end
     return info.value
 end
 
@@ -106,7 +107,7 @@ local function OnTooltip(tooltip, data)
     local info = id and DE.Info(id)
     if not info then return end
     local mine = DE.Skill()
-    local can = (info.skill or 1) <= mine
+    local can = (info.skill or 1) <= mine or NPP.Get("deFriend")
     local value = info.value and ("~" .. NPP.Coins(info.value)) or ("|cff888888" .. L("no price") .. "|r")
     local r, g, b = 0.70, 0.45, 1.00
     if not can then r, g, b = 0.55, 0.55, 0.55 end
@@ -126,8 +127,10 @@ local function OnTooltip(tooltip, data)
         if each then right = NPP.Coins(each) .. "   " .. right end
         tooltip:AddDoubleLine(NPP.Look.Item(o.itemID, nil, 16) .. " |cffaaaaaax" .. qty .. "|r", right, 0.9, 0.9, 0.9, 1, 1, 1)
     end
-    if not can then
-        tooltip:AddLine("  " .. L("needs Enchanting %d (you: %d)"):format(info.skill or 1, mine), 0.6, 0.6, 0.6)
+    if (info.skill or 1) > mine then
+        local line = L("needs Enchanting %d (you: %d)"):format(info.skill or 1, mine)
+        if NPP.Get("deFriend") then line = line .. " - " .. L("counted: a friend disenchants") end
+        tooltip:AddLine("  " .. line, 0.6, 0.6, 0.6)
     end
 end
 

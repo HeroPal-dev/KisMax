@@ -696,7 +696,8 @@ end
 
 -- The settings the numbers depend on.
 function Explorer.Basis()
-    return table.concat({ tostring(NPP.Get("hourByDemand")), tostring(NPP.Get("demandShare")), tostring(NPP.Get("exploreChannel")) }, "|")
+    return table.concat({ tostring(NPP.Get("hourByDemand")), tostring(NPP.Get("demandShare")), tostring(NPP.Get("exploreChannel")),
+        tostring(NPP.Get("deChannel")), tostring(NPP.Get("deFriend")) }, "|")
 end
 
 function Explorer.Scan()

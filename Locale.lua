@@ -437,6 +437,11 @@ local RU = {
     ["Where to learn:"] = "Где изучить:",
     ["gear"] = "вещь",
     ["From: %d"] = "От: %d",
+    ["Disenchanting by a friend: Enchanting not needed"] = "Распыляет друг: своё наложение чар не нужно",
+    ["counted: a friend disenchants"] = "учтено: распыляет друг",
+    ["DE_FRIEND_HELP"] = "Распыление считается способом продажи, даже если у этого персонажа нет наложения чар "
+        .. "или его не хватает: вещи отправляешь другу, он распыляет. Навык друга неизвестен, поэтому не проверяется. "
+        .. "Почта (30 медных за письмо) не учитывается. Кнопка распыления в KisMax по-прежнему смотрит на твой навык.",
     ["Disenchanting"] = "Распыление",
     ["The next item that is worth it, on one key or macro."] = "Следующий выгодный предмет - на одну клавишу или макрос.",
     ["Disenchant next"] = "Распылить следующий",
@@ -914,6 +919,9 @@ local EN = {
         .. "sells once a week shows thousands of gold per hour. Merchant sales and disenchanting are not affected.",
     SHARE_HELP = "TSM knows the whole region's sales: every realm and every seller. This is the part of them that is yours. "
         .. "Nobody knows the real number; 10% is an assumption. Raise it when your goods sell faster.",
+    DE_FRIEND_HELP = "Disenchanting counts as a way to sell even when this character has no Enchanting or too little: "
+        .. "you mail the items to a friend who disenchants them. The friend's skill is not known, so it is not checked. "
+        .. "Postage is not counted. KisMax's disenchant button still goes by your own skill.",
     DISCOUNT_HELP = "The Legacy perk that lowers merchant prices. Auto finds it in the tree and takes the percent from its description. "
         .. "Counted in merchant reagent prices and in merchant recipes in the levelling plan. Not found: /km perks lists the tree's nodes; "
         .. "or pick the percent by hand.",

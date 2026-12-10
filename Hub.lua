@@ -184,6 +184,7 @@ local SETTINGS = {
     { kind = "cycle", key = "depthPct", label = "Quantity depth", values = { 1, 5, 10, 20, 30, 50 },
       text = function(v) return v .. "%" end, help = "DEPTH_HELP" },
     { kind = "toggle", key = "deChannel", label = "Count disenchanting (if your Enchanting can)" },
+    { kind = "toggle", key = "deFriend", label = "Disenchanting by a friend: Enchanting not needed", help = "DE_FRIEND_HELP" },
     { kind = "toggle", key = "tooltipDE", label = "Disenchant value on item tooltips" },
     { kind = "toggle", key = "tooltipFloor", label = "Cost and lowest AH price on crafted items' tooltips" },
     { kind = "toggle", key = "tooltipCheap", label = "\"Cheap now\" on reagent tooltips" },

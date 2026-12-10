@@ -56,6 +56,7 @@ NPP.DEFAULTS = {
     feedNaowh = true,       -- when Naowh's full scan times out but ours read it: give Naowh the prices
     minimapButton = true,   -- KisMax button on the minimap
     minimapAngle = 220,
+    deFriend = false,       -- disenchanting counts even without your own Enchanting: a friend disenchants (you mail it)
     deChannel = true,       -- disenchanting counts as a way to sell gear this character's Enchanting can take
     tooltipDE = true,       -- "KM disenchant" line on item tooltips
     levelAH = "off",        -- levelling plan: count auction sales "off" | "demand" (up to TSM sold per day)
