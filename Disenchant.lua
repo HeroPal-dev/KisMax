@@ -40,14 +40,24 @@ end
 
 local priceTable = setmetatable({}, { __index = function(_, id) return NPP.PriceSource.AH(id) end })
 
--- How many of a result come on average. Naowh's tables give the range only and its value takes the middle.
--- TSM's disenchant table for Forever (LibTSMData/Destroy/Disenchant.lua) gives Epic gear of item level 61+
--- 1.666 Nexus Crystals out of 1-2 (two about twice in three); everywhere else it agrees with the middle.
-local EPIC = 4
-local TSM_AVERAGE = { [EPIC .. ":1:2"] = 1.666 }
+-- How many of a result come. Naowh's tables give a range and its value takes the middle.
+-- On Forever, Epic gear gives one Nexus Crystal, never two (seen in game, 2026-12): Naowh's and TSM's tables both say
+-- 1-2 for item level 61+ (the classic table), so that range is taken as 1.
+local EPIC, NEXUS = 4, 20725
+local function Fixed(quality, o)
+    if quality == EPIC and o.itemID == NEXUS then return 1 end
+end
+
+-- smallest and largest count of a result
+function DE.Range(quality, o)
+    local n = Fixed(quality, o)
+    if n then return n, n end
+    return o.minimum, o.maximum
+end
 
 function DE.Average(quality, o)
-    return TSM_AVERAGE[quality .. ":" .. o.minimum .. ":" .. o.maximum] or (o.minimum + o.maximum) / 2
+    local low, high = DE.Range(quality, o)
+    return (low + high) / 2
 end
 
 -- Copper the results bring before the cut, or nil when one has no price.
@@ -143,8 +153,8 @@ local function OnTooltip(tooltip, data)
     tooltip:AddLine(" ")
     tooltip:AddDoubleLine(NPP.Look.Icon("Interface\\Icons\\INV_Enchant_Disenchant", 16) .. L("KM disenchant"), value, r, g, b, 1, 1, 1)
     for _, o in ipairs(rows) do
-        local qty = o.minimum == o.maximum and tostring(o.minimum)
-            or (o.minimum .. "-" .. o.maximum .. (" (~%s)"):format((("%.2f"):format(DE.Average(info.quality, o)):gsub("0+$", ""):gsub("%.$", ""))))
+        local low, high = DE.Range(info.quality, o)
+        local qty = low == high and tostring(low) or (low .. "-" .. high)
         local each = NPP.PriceSource.AH(o.itemID)
         local right = "|cff" .. ChanceColor(o.chance) .. Percent(o.chance) .. "|r"
         if each then right = NPP.Coins(each) .. "   " .. right end
